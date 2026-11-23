@@ -1,0 +1,2942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Survival Rate is a free public indicator. Can the average single renter afford rent this month, and does the rest of the month cover itself?">
+  <title>Survival Rate — Does the published average paycheck cover the published average month?</title>
+  <style>
+    /* =====================================================================
+       Survival Rate
+       Extractable later: tokens in :root, layout in .layout, components below.
+       No framework. All color meaning is also written in text.
+       ===================================================================== */
+
+    :root {
+      --ink: #1a1814;
+      --ink-soft: #5c564c;
+      --paper: #f3efe6;
+      --card: #fffcf7;
+      --line: #e3d9c8;
+      --line-strong: #1a1814;
+      --short: #9d2424;
+      --short-wash: #f8e8e4;
+      --treading: #8a5a00;
+      --treading-wash: #f8efd8;
+      --even: #8a5a00;
+      --ahead: #0f6a4c;
+      --ahead-wash: #e5f3ec;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: "Avenir Next", "Segoe UI", sans-serif;
+      --shadow: 0 1px 0 rgba(26, 24, 20, 0.04);
+      --space: 1.25rem;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font: inherit; color: inherit; }
+
+    button { cursor: pointer; }
+
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    .skip {
+      position: absolute;
+      left: 0.75rem;
+      top: -4rem;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0.5rem 0.75rem;
+      z-index: 5;
+    }
+
+    .skip:focus { top: 0.75rem; }
+
+    .wrap {
+      width: min(1120px, calc(100% - 2rem));
+      margin: 0 auto;
+    }
+
+    /* Masthead */
+    .masthead {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 1.25rem 0 1.4rem;
+    }
+
+    .masthead-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1.5rem;
+      align-items: flex-end;
+    }
+
+    .brand {
+      display: flex;
+      gap: 0.8rem;
+      align-items: flex-start;
+    }
+
+    .mark {
+      width: 0.7rem;
+      height: 0.7rem;
+      margin-top: 0.45rem;
+      background: #e2b657;
+      flex: none;
+    }
+
+    .brand h1 {
+      font-family: var(--serif);
+      font-weight: 560;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+      margin: 0;
+    }
+
+    .brand p {
+      margin: 0.45rem 0 0;
+      max-width: 38rem;
+      color: #e7e0d4;
+    }
+
+    .tagline {
+      font-family: var(--serif);
+      font-style: italic;
+    }
+
+    .clock-block {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      min-width: 220px;
+    }
+
+    .clock-face {
+      width: 76px;
+      height: 76px;
+      border: 2px solid #f3efe6;
+      border-radius: 50%;
+      position: relative;
+      flex: none;
+      background:
+        radial-gradient(circle at 50% 50%, #f3efe6 0 3px, transparent 3.5px),
+        #1a1814;
+    }
+
+    .clock-face::before,
+    .clock-face::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 2px;
+      height: 7px;
+      background: #f3efe6;
+      transform: translateX(-50%);
+    }
+
+    .clock-face::before { top: 5px; }
+    .clock-face::after { bottom: 5px; }
+
+    .clock-hand {
+      position: absolute;
+      left: calc(50% - 1px);
+      bottom: 50%;
+      width: 2px;
+      height: 28px;
+      background: #e2b657;
+      transform-origin: bottom center;
+      transform: rotate(-24deg);
+    }
+
+    /* Public reading — the screenshot */
+    .reading {
+      padding: 1.4rem 0 0.2rem;
+    }
+
+    .reading-kicker {
+      margin: 0;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .setting-row {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 1.2rem;
+      align-items: center;
+      margin-top: 0.8rem;
+    }
+
+    .public-clock {
+      width: 132px;
+      height: 132px;
+      border: 3px solid var(--ink);
+      border-radius: 50%;
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 50%, var(--ink) 0 4px, transparent 4.5px),
+        var(--card);
+    }
+
+    .public-clock::before,
+    .public-clock::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 2px;
+      height: 10px;
+      background: var(--ink);
+      transform: translateX(-50%);
+    }
+
+    .public-clock::before { top: 8px; }
+    .public-clock::after { bottom: 8px; }
+
+    .public-hand {
+      position: absolute;
+      left: calc(50% - 1.5px);
+      bottom: 50%;
+      width: 3px;
+      height: 48px;
+      background: var(--short);
+      transform-origin: bottom center;
+    }
+
+    .midnight-label {
+      position: absolute;
+      top: 20px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+    }
+
+    .setting-kicker {
+      margin: 0;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .setting {
+      margin: 0.1rem 0 0;
+      font-family: var(--serif);
+      font-size: clamp(2.3rem, 6vw, 4.4rem);
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+    }
+
+    .direction {
+      margin: 0.45rem 0 0;
+      max-width: 40rem;
+      font-size: 1.08rem;
+    }
+
+    .plain {
+      margin: 0.7rem 0 0;
+      max-width: 46rem;
+    }
+
+    .question {
+      font-family: var(--serif);
+      font-weight: 560;
+      font-size: clamp(1.7rem, 4.2vw, 2.7rem);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 0.35rem 0 0.2rem;
+    }
+
+    .answer {
+      font-family: var(--serif);
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      letter-spacing: -0.04em;
+      line-height: 0.95;
+      margin: 0.15rem 0 0.35rem;
+    }
+
+    .answer.is-yes { color: var(--ahead); }
+    .answer.is-no { color: var(--short); }
+
+    .cite {
+      margin: 0;
+      max-width: 46rem;
+      font-size: 1.05rem;
+    }
+
+    .cite-meta {
+      margin: 0.45rem 0 0;
+      color: var(--ink-soft);
+      font-size: 0.88rem;
+    }
+
+    .pair-heading {
+      margin: 1.2rem 0 0;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 560;
+    }
+
+    .pair-lead {
+      margin: 0.3rem 0 0;
+      max-width: 46rem;
+      color: var(--ink-soft);
+    }
+
+    .pair-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+      margin-top: 0.8rem;
+    }
+
+    .pair-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 0.8rem 0.85rem 0.9rem;
+    }
+
+    .pair-card h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .pair-card p {
+      margin: 0.35rem 0 0;
+      color: var(--ink-soft);
+      font-size: 0.88rem;
+    }
+
+    .pair-card .pair-number {
+      margin: 0.35rem 0 0;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      letter-spacing: -0.03em;
+    }
+
+    .career {
+      margin-top: 1.3rem;
+    }
+
+    .career-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.7rem;
+    }
+
+    .career-controls button {
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      padding: 0.4rem 0.7rem;
+    }
+
+    .career-controls button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .job-list {
+      display: grid;
+      gap: 0.35rem;
+      margin-top: 0.7rem;
+    }
+
+    .job-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.7fr 0.9fr;
+      gap: 0.6rem;
+      align-items: baseline;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--card);
+      padding: 0.45rem 0.65rem;
+    }
+
+    .job-row.is-yes span:last-child { color: var(--ahead); }
+    .job-row.is-no span:last-child { color: var(--short); }
+
+    .worksheet { margin: 1.4rem 0 0.4rem; }
+    .worksheet summary { cursor: pointer; color: var(--ink-soft); }
+
+    .career-result {
+      margin: 0.7rem 0 0;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+    }
+
+    .career-result.is-yes { color: var(--ahead); }
+    .career-result.is-no { color: var(--short); }
+
+    .reading-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+      margin: 1rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .reading-stats li {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 0.7rem 0.75rem 0.8rem;
+    }
+
+    .reading-stats strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .reading-stats span {
+      display: block;
+      margin-top: 0.3rem;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .how-to-cite {
+      margin: 0.85rem 0 0;
+      padding: 0.7rem 0.8rem;
+      border-left: 3px solid var(--ink);
+      background: #efe8db;
+      font-size: 0.92rem;
+    }
+
+    .tests {
+      padding: 0.4rem 0 1.2rem;
+    }
+
+    .tests h2 {
+      font-family: var(--serif);
+      font-size: 1.55rem;
+      font-weight: 560;
+      margin: 0;
+    }
+
+    .tests > p {
+      margin: 0.35rem 0 0.8rem;
+      max-width: 48rem;
+      color: var(--ink-soft);
+    }
+
+    .test-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .test-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .test-list li {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.3rem 1rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .test-list strong { font-weight: 600; }
+
+    .test-list span,
+    .test-note {
+      color: var(--ink-soft);
+      font-size: 0.84rem;
+    }
+
+    .test-result {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--serif);
+      font-size: 1.2rem;
+    }
+
+    .test-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 0.95rem 1rem 1.05rem;
+    }
+
+    .test-card h3 {
+      margin: 0;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .test-card p { margin: 0.45rem 0 0; }
+
+    .scope-note {
+      margin-top: 0.8rem;
+      color: var(--ink-soft);
+      font-size: 0.86rem;
+    }
+
+    .clock-copy {
+      margin: 0;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: #e7e0d4;
+    }
+
+    .clock-copy strong {
+      display: block;
+      color: #fff;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.45rem;
+      margin: 0.8rem 0 0.2rem;
+    }
+
+    .tile {
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      padding: 0.55rem 0.6rem 0.65rem;
+      min-height: 7.2rem;
+    }
+
+    .tile .kicker {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .tile strong {
+      display: block;
+      margin-top: 0.35rem;
+      font-family: var(--serif);
+      font-size: clamp(1.25rem, 2vw, 1.7rem);
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .tile span {
+      display: block;
+      margin-top: 0.35rem;
+      color: var(--ink-soft);
+      font-size: 0.75rem;
+      line-height: 1.3;
+    }
+
+    .tile.is-short { background: var(--short-wash); }
+    .tile.is-short strong { color: var(--short); }
+    .tile.is-yes { background: var(--ahead-wash); }
+    .tile.is-yes strong { color: var(--ahead); }
+    .tile.is-watch { background: var(--treading-wash); }
+    .tile.is-watch strong { color: var(--treading); }
+
+    .picture {
+      margin: 0.8rem 0 0.2rem;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      padding: 0.8rem 0.8rem 0.4rem;
+    }
+
+    .picture h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 560;
+    }
+
+    .picture .lead {
+      margin: 0.25rem 0 0.6rem;
+      color: var(--ink-soft);
+      font-size: 0.9rem;
+    }
+
+    .bars {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 7.2rem 1fr 8.4rem;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    .bar-name { font-size: 0.82rem; }
+
+    .bar-track {
+      position: relative;
+      height: 1.7rem;
+      background: #efe8db;
+      border: 1px solid var(--line);
+    }
+
+    .bar-income {
+      position: absolute;
+      left: 0;
+      top: 0.28rem;
+      height: 1.1rem;
+      background: var(--ink);
+    }
+
+    .bar-income.is-short { background: var(--short); }
+
+    .bar-cut {
+      position: absolute;
+      top: -0.15rem;
+      bottom: -0.15rem;
+      width: 2px;
+      background: var(--ahead);
+    }
+
+    .bar-read {
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-read.is-short { color: var(--short); }
+    .bar-read.is-yes { color: var(--ahead); }
+
+    .picture .key {
+      margin: 0.7rem 0 0.3rem;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .legend {
+      display: grid;
+      gap: 0.45rem;
+      margin: 0 0 0.75rem;
+      padding: 0.7rem 0.8rem;
+      border: 1px solid var(--line);
+      background: #f7f1e6;
+    }
+
+    .legend-row {
+      display: flex;
+      gap: 0.65rem;
+      align-items: baseline;
+    }
+
+    .swatch {
+      flex: 0 0 1.4rem;
+      height: 0.7rem;
+      margin-top: 0.25rem;
+    }
+
+    .swatch-bar { background: var(--ink); }
+    .swatch-short { background: var(--short); }
+
+    .swatch-line {
+      width: 2px;
+      height: 1rem;
+      margin-left: 0.65rem;
+      background: var(--ahead);
+    }
+
+    .legend strong {
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .legend span {
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .share-row { display: grid; grid-template-columns: 9.2rem 1fr 4.2rem; gap: 0.45rem; align-items: center; }
+    .share-name, .share-read { font-size: 0.78rem; }
+    .share-track { height: 0.85rem; background: #efe8db; border: 1px solid var(--line); }
+    .share-fill { height: 100%; background: var(--ink); }
+    .share-fill.is-watch { background: #8a6a22; }
+    .share-fill.is-short { background: var(--short); }
+
+    .checker {
+      margin: 1.4rem 0 0.4rem;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      background: #fffdf8;
+    }
+
+    .checker h2 { margin: 0 0 0.3rem; font-family: var(--serif); font-size: 1.45rem; font-weight: 560; }
+    .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; margin-top: 0.7rem; }
+    .check-grid label { display: grid; gap: 0.15rem; font-size: 0.75rem; color: var(--ink-soft); }
+    .check-grid input { font: inherit; font-size: 0.95rem; padding: 0.35rem 0.4rem; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+    .verdict { margin: 0.8rem 0 0.2rem; font-family: var(--serif); font-size: 1.7rem; }
+    .verdict.is-yes { color: var(--ahead); }
+    .verdict.is-short { color: var(--short); }
+    .moves { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; }
+    @media (max-width: 800px) { .check-grid, .share-row { grid-template-columns: 1fr; } }
+
+    @media (max-width: 800px) {
+      .board { grid-template-columns: 1fr 1fr; }
+      .bar-row { grid-template-columns: 1fr; gap: 0.2rem; }
+    }
+
+    /* Controls */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      align-items: end;
+      padding: 1rem 0 0.25rem;
+    }
+
+    .toolbar h2 {
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 560;
+      margin: 0;
+    }
+
+    .toolbar p {
+      margin: 0.2rem 0 0;
+      color: var(--ink-soft);
+      font-size: 0.92rem;
+    }
+
+    .bracket-switch {
+      display: flex;
+      border: 1px solid var(--ink);
+      background: var(--card);
+    }
+
+    .bracket-switch button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0.7rem 0.95rem;
+      min-height: 44px;
+      border-right: 1px solid var(--line);
+    }
+
+    .bracket-switch button:last-child { border-right: 0; }
+
+    .bracket-switch button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.1rem;
+      list-style: none;
+      padding: 0.7rem 0 0;
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 0.82rem;
+    }
+
+    .legend li { display: flex; align-items: center; gap: 0.4rem; }
+
+    .swatch {
+      width: 0.7rem;
+      height: 0.7rem;
+      display: inline-block;
+    }
+
+    .swatch.is-short { background: var(--short); }
+    .swatch.is-treading { background: var(--treading); }
+    .swatch.is-ahead { background: var(--ahead); }
+
+    /* Panels */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      padding: 1rem 0 1.5rem;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 1.1rem 1.15rem 1.25rem;
+    }
+
+    .panel-kicker {
+      margin: 0;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .panel h2 {
+      font-family: var(--serif);
+      font-size: 1.7rem;
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      margin: 0.15rem 0 0;
+    }
+
+    .panel-head {
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      padding-bottom: 0.75rem;
+      z-index: 2;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .gap-value {
+      font-family: var(--serif);
+      font-size: clamp(3rem, 7vw, 4.6rem);
+      line-height: 0.9;
+      letter-spacing: -0.045em;
+      margin: 0.7rem 0 0.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gap-value.is-short { color: var(--short); }
+    .gap-value.is-treading,
+    .gap-value.is-even { color: var(--treading); }
+    .gap-value.is-ahead { color: var(--ahead); }
+
+    .status {
+      display: inline-block;
+      margin: 0.2rem 0 0;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .status.is-short { background: var(--short-wash); color: var(--short); }
+    .status.is-treading,
+    .status.is-even { background: var(--treading-wash); color: var(--treading); }
+    .status.is-ahead { background: var(--ahead-wash); color: var(--ahead); }
+
+    .summary {
+      margin: 0.7rem 0 0;
+      font-family: var(--serif);
+      font-size: 1.15rem;
+    }
+
+    .equation {
+      margin: 0.35rem 0 0;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .caveat {
+      margin: 0.55rem 0 0;
+      color: var(--ink-soft);
+      font-size: 0.86rem;
+    }
+
+    .not-read {
+      margin: 0.4rem 0 1.2rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--line);
+      background: var(--card);
+    }
+
+    .not-read h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .not-read ol {
+      margin: 0.55rem 0 0;
+      padding-left: 1.15rem;
+    }
+
+    .not-read li {
+      margin: 0.35rem 0;
+    }
+
+    .delta {
+      margin: 0.45rem 0 0;
+      font-weight: 600;
+    }
+
+    .income-grid,
+    .totals {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem 1rem;
+      margin-top: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .totals { margin-top: 0.4rem; }
+
+    .income-grid dt,
+    .totals dt { color: var(--ink-soft); }
+
+    .income-grid dd,
+    .totals dd { margin: 0; text-align: right; }
+
+    .group { margin-top: 1.1rem; }
+
+    .group h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .group-note {
+      margin: -0.15rem 0 0.4rem;
+      color: var(--ink-soft);
+      font-size: 0.8rem;
+    }
+
+    .cost-row,
+    .field {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.55rem 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .cost-label,
+    .field-label {
+      font-weight: 600;
+    }
+
+    .cost-source,
+    .field-source {
+      display: block;
+      margin-top: 0.12rem;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+      font-weight: 450;
+    }
+
+    .cost-amount {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .money {
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+      border-bottom: 1px solid var(--ink);
+      min-width: 7.5rem;
+      justify-content: flex-end;
+    }
+
+    .money input {
+      width: 6.2rem;
+      border: 0;
+      background: transparent;
+      text-align: right;
+      padding: 0.35rem 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .money input:focus { outline: none; }
+
+    .field.is-edited .field-label::after {
+      content: "";
+      display: inline-block;
+      width: 0.4rem;
+      height: 0.4rem;
+      margin-left: 0.35rem;
+      background: #e2b657;
+      vertical-align: middle;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.8rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      min-height: 44px;
+      padding: 0.55rem 0.8rem;
+    }
+
+    .btn.secondary {
+      background: transparent;
+      color: var(--ink);
+    }
+
+    /* Comparison */
+    .compare { margin-top: 1rem; }
+
+      .pair-grid,
+      .reading-stats,
+      .test-grid,
+      .setting-row { grid-template-columns: 1fr; }
+    .compare h3 {
+      margin: 0 0 0.55rem;
+      font-size: 0.95rem;
+    }
+
+    .compare-row { margin-bottom: 0.65rem; }
+
+    .compare-row span {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      margin-bottom: 0.25rem;
+    }
+
+    .track {
+      position: relative;
+      height: 0.85rem;
+      background: #f0e9dc;
+      border: 1px solid var(--line);
+    }
+
+    .fill {
+      height: 100%;
+      width: 0;
+      background: var(--ink);
+    }
+
+    .fill.is-user { background: #8d6a32; }
+    .fill.is-over { background: var(--short); }
+
+    .income-mark {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: var(--ahead);
+    }
+
+    .compare-key {
+      margin: 0.3rem 0 0;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    /* Method + sources */
+    .method,
+    .sources {
+      padding-bottom: 2rem;
+    }
+
+    .method {
+      border-top: 1px solid var(--line-strong);
+      padding-top: 1.2rem;
+    }
+
+    .method h2,
+    .sources h2 {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 560;
+      margin: 0 0 0.6rem;
+    }
+
+    .method p,
+    .sources p,
+    .sources li { color: var(--ink-soft); }
+
+    .sources ol { padding-left: 1.2rem; }
+
+    .sources a { color: var(--ink); }
+
+    .sources-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin: 0;
+      padding: 0.85rem 0;
+      border: 0;
+      border-top: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .sources-toggle span {
+      font-family: var(--sans, inherit);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .source-list { padding-bottom: 1.4rem; }
+
+    .source-list[hidden],
+    .is-closed { display: none !important; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .fine {
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 800px) {
+      .masthead-row,
+      .layout,
+      .clock-block { display: block; }
+
+      .clock-block { margin-top: 1rem; display: flex; }
+
+      .bracket-switch { width: 100%; }
+      .bracket-switch button { flex: 1; padding-inline: 0.4rem; }
+
+      .panel-head { position: static; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .clock-hand { transition: none; }
+    }
+
+    @media print {
+      .masthead { background: white; color: black; }
+      .clock-copy, .brand p { color: black; }
+      .actions, .skip { display: none; }
+      .panel-head { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#public-reading">Skip to the public reading</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-row">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <h1>Survival Rate</h1>
+          <p class="tagline">One public setting for the average month.</p>
+          <p>Free to read. Free to cite. No account. No party. No prescription.</p>
+        </div>
+      </div>
+      <p class="clock-copy">One question. After the bills and the hobbies, is the month covered?</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="reading" id="public-reading" aria-labelledby="public-question">
+      <p class="reading-kicker">Does the month cover? Bills and hobbies included.</p>
+      <figure class="picture">
+        <h2>The line is the cost of the month</h2>
+        <p class="lead">A bar under the green mark does not cover. A bar past it does. Each group has its own mark, because a higher-income month spends more.</p>
+        <div class="legend" id="group-legend"></div>
+        <div class="bars" id="survival-bars"></div>
+        <p class="key">Table 3, 2025, divided by 12. The green amount is reported spending, not a tax bill and not cash left after taxes.</p>
+      </figure>
+      <figure class="picture">
+        <h2>One paycheck against the middle month</h2>
+        <p class="lead">Every row uses the same green mark. A household can have two paychecks. These rows have one.</p>
+        <div class="legend" id="wage-legend"></div>
+        <div class="bars" id="wage-bars"></div>
+        <p class="key">The middle fifth's own household income clears this line. A single minimum wage, an E-1, and a food-service wage do not. An elementary teacher does not. A nurse does. A software developer does.</p>
+      </figure>
+      <figure class="picture">
+        <h2>Did the month get harder?</h2>
+        <p class="lead">Same table, one year earlier. Income rose 6.4%. Spending rose 4.3%. Prices rose 2.6%. The average still covers. That is not the same as every fifth covering.</p>
+        <div class="bars" id="year-bars"></div>
+        <p class="key">BLS Consumer Expenditures, USDL-26-1619, Table 1. 2024 income $104,207. 2024 spending $78,527. 2025 income $110,847. 2025 spending $81,905. Divided by 12.</p>
+      </figure>
+      <figure class="picture">
+        <h2>Where the month goes</h2>
+        <p class="lead">Of the average $6,825 month, these are the large pieces. Food is $886. Housing is $2,316. A food plan is a ceiling to test, not a bill you must spend.</p>
+        <div class="bars" id="piece-bars"></div>
+        <p class="key">Table 1, 2025, all consumer units, divided by 12. Food at home is $541. Food away from home is $345. Together $886.</p>
+      </figure>
+      <figure class="picture">
+        <h2>The debt is still there</h2>
+        <p class="lead">A month can cover and a balance can remain. These are national stocks, not one household's bill.</p>
+        <div class="bars" id="debt-bars"></div>
+        <p class="key">New York Fed Household Debt and Credit, Q3 2026. Total $19.1 trillion. Mortgage $13.4 trillion. Credit cards $1.29 trillion. Student loans $1.66 trillion. Auto loans $1.73 trillion.</p>
+      </figure>
+      <figure class="picture">
+        <h2>How many adults the month already failed</h2>
+        <p class="lead">Out of 100 adults. A bar at 100 would mean every adult. None of these are 100. None of them are zero.</p>
+        <div class="bars" id="adult-bars"></div>
+        <p class="key">Federal Reserve, Economic Well-Being of U.S. Households in 2025. Fielded October 17–28, 2025. Report May 2026.</p>
+      </figure>
+      <figure class="picture">
+        <h2>Which balances are late</h2>
+        <p class="lead">Share of balances that became 90 days late. A late student loan and a late card are not the same as a late mortgage. All three are still debt the month did not clear.</p>
+        <div class="bars" id="late-bars"></div>
+        <p class="key">New York Fed, flow into serious delinquency, Q3 2026. Student loans 7.72%. Credit cards 6.87%. Auto loans 3.02%. Mortgages 1.60%.</p>
+      </figure>
+      <figure class="picture">
+        <h2>Who is in the short fifth</h2>
+        <p class="lead">The lowest fifth is not a wage floor. Wages are $5,656 of an $18,125 year. The other $12,469 is Social Security, assistance, and other income.</p>
+        <div class="bars" id="who-bars"></div>
+        <p class="key">FRED CXU900000LB0102M, 2025, wages and salaries in the lowest fifth. Table 3 income is $18,125. This is the average dollar, not a count of wage earners. A minimum-wage year is a different fact.</p>
+      </figure>
+      <figure class="picture">
+        <h2>One person, or more than one</h2>
+        <p class="lead">A one-person household covers. A household of two or more covers by more. This is people in the home, not a count of paychecks. The paycheck count is the next figure.</p>
+        <div class="bars" id="size-bars"></div>
+        <p class="key">FRED, 2025. One person: income $56,302, spending $50,479. Over about $485 a month. Two or more people: income $134,930, spending $95,585. Over about $3,279 a month. CXUINCBFTAXLB0502M, CXUTOTALEXPLB0502M, CXUINCBFTAXLB0503M, CXUTOTALEXPLB0503M.</p>
+      </figure>
+      <figure class="picture">
+        <h2>The family month, and the rent share</h2>
+        <p class="lead">Nearly half of adults under 30 live with a parent. One in four parents of young children paid for care. In 2022, half of renters paid more than 30 percent for rent and utilities.</p>
+        <div class="bars" id="family-bars"></div>
+        <p class="key">Federal Reserve SHED 2025: 49 percent of adults under 30 lived with a parent. One-fourth of parents of children under 13 used paid childcare. Harvard JCHS, America's Rental Housing 2024: in 2022, half of renters, 22.4 million households. That rent share is 2022, not 2025.</p>
+      </figure>
+      <figure class="picture">
+        <h2>Childcare, only if the family pays it</h2>
+        <p class="lead">Among families who paid for both, childcare was $1,083 a month and housing was $1,900. Most of those families spent at least half as much on care as on housing. It is not added to every month.</p>
+        <div class="bars" id="care-bars"></div>
+        <p class="key">SHED 2025. Median among payers, not a bill for every parent. Weekly median was $250, or $350 at 20 or more hours. At 20 or more hours, monthly care was $1,517 against housing of $2,000.</p>
+      </figure>
+      <figure class="picture">
+        <h2>How many paychecks</h2>
+        <p class="lead">This is earners, not people in the home. One paycheck covers. Two paychecks cover by more. Three or more cover by about $5,736 a month. A home with no earner is short.</p>
+        <div class="bars" id="earner-bars"></div>
+        <p class="key">FRED, 2025. Single, one earner: income $75,657, spending $57,711. Over about $1,496 a month. Two or more people, one earner: income $96,507, spending $81,526. Over about $1,248 a month. Two earners: income $164,448, spending $105,056. Over about $4,949 a month. Three or more: income $191,280, spending $122,443. Over $68,837 a year, about $5,736 a month. CXUINCBFTAXLB0707M, CXUTOTALEXPLB0707M. Two or more people, no earner: income $51,675, spending $64,465. Short $12,790 a year, about $1,066 a month. CXUINCBFTAXLB0704M, CXUTOTALEXPLB0704M. Single, no earner: income $30,602, spending $40,869. Short $10,267 a year, about $856 a month. CXUINCBFTAXLB0702M, CXUTOTALEXPLB0702M.</p>
+      </figure>
+      <figure class="picture">
+        <h2>Age is not the average</h2>
+        <p class="lead">Under 25 does not cover. Ages 25 to 34 cover. Ages 45 to 54 cover by more. Each line is that age group's own spending, not one national cutoff.</p>
+        <div class="bars" id="age-bars"></div>
+        <p class="key">FRED, 2025, reference person. Under 25: income $52,178, spending $54,136. Short about $163 a month. CXUINCBFTAXLB0402M, CXUTOTALEXPLB0402M. Ages 25–34: income $115,828, spending $78,579. Over about $3,104 a month. Ages 45–54: income $148,365, spending $106,658. Over about $3,476 a month. CXUINCBFTAXLB0405M, CXUTOTALEXPLB0405M. A household can include other earners. This is not one job.</p>
+      </figure>
+      <figure class="picture">
+        <h2>The short fifth is older</h2>
+        <p class="lead">The reference person in the lowest fifth is 59.4 years old. The average wage in that fifth is $471 a month. Most of that year is not a paycheck.</p>
+        <div class="bars" id="age-who-bars"></div>
+        <p class="key">FRED CXU980020LB0102M, 2025, mean age of the reference person, lowest fifth: 59.4. Wages in that fifth are $5,656 a year, about $471 a month, against spending of about $3,161. The count of wage earners in that fifth was last published for 2009, at 0.5 earners. CXU980030LB0102M. It is not a 2025 count. The all-units mean age was not opened, so it is not drawn.</p>
+      </figure>
+      <figure class="picture">
+        <h2>A home with a child</h2>
+        <p class="lead">Married parents cover. A one-parent home is barely over, by about $37 a month. That is the published average, not every family, and not the childcare bill added on top.</p>
+        <div class="bars" id="child-bars"></div>
+        <p class="key">FRED, 2025, before taxes. Married couple, oldest child under 6: income $182,660, spending $112,479. Over $70,181 a year, about $5,848 a month. CXUINCBFTAXLB0605M, CXUTOTALEXPLB0605M. Oldest child 6 to 17: income $177,447, spending $124,691. Over $52,756 a year, about $4,396 a month. CXUINCBFTAXLB0606M, CXUTOTALEXPLB0606M. One parent, at least one child under 18: income $68,174, spending $67,732. Over $442 a year, about $37 a month. CXUINCBFTAXLB0609M, CXUTOTALEXPLB0609M.</p>
+      </figure>
+      <figure class="picture">
+        <h2>Did the short fifth move</h2>
+        <p class="lead">The lowest fifth was short in 2024 and short again in 2025. Its monthly shortfall widened by about $119. The second fifth was also short both years. Its shortfall narrowed by about $150. The middle fifth covered both years. This is not the whole distribution.</p>
+        <div class="bars" id="move-bars"></div>
+        <p class="key">FRED, annual, before taxes. Lowest 2024: income $16,658, spending $35,046. Short $18,388 a year, about $1,532 a month. 2025 short is about $1,651 a month. Second 2024: income $42,925, spending $50,054. Short $7,129 a year, about $594 a month. 2025 short is about $444 a month. Middle 2024: income $74,474, spending $66,900. Over about $631 a month. 2025: income $78,584, spending $68,983. Over about $800 a month. CXUINCBFTAXLB0102M, CXUTOTALEXPLB0102M, CXUINCBFTAXLB0103M, CXUTOTALEXPLB0103M, CXUINCBFTAXLB0104M, CXUTOTALEXPLB0104M.</p>
+      </figure>
+      <figure class="picture" id="update-board">
+        <h2>What updates, and when</h2>
+        <p class="lead">Prices can change every month. The survival pair cannot. A price index is not a household deposit, and it is not proof that a month was covered.</p>
+        <div class="bars" id="update-bars" hidden></div>
+        <p class="key">CPI-U, CPIAUCSL, seasonally adjusted, 1982–84 = 100. October 2026 observation 337.476, updated November 10, 2026. Next scheduled release December 10, 2026. That series is monthly. Consumer Expenditure income and spending are annual. FRED lists no next release date for the 2025 pair. The country reading changes when that annual observation is published, not when CPI is published. Your month can be rechecked any day. It is an estimate, not the country reading.</p>
+      </figure>
+      <section class="not-read" id="not-read" aria-labelledby="not-read-title">
+        <h2 id="not-read-title">Asked next, and not yet a number</h2>
+        <p class="lead">These are the cells a later question would reach. They are named so the page does not invent them. When a cell is published, it replaces the line. Until then, it is not a reading.</p>
+        <ol>
+          <li>Country deposit, 2025. All-units income after taxes stops at 2023: $87,869. CXUINCAFTAXLB0101M. Not paired with 2025 spending. The country bars stay before taxes. Your month estimates a deposit. That estimate is not this reading.</li>
+          <li>Share of lowest-fifth households with a wage, 2025. The average wage dollar is published. The count is not. The earner-count series for that fifth ends in 2009, at 0.5. CXU980030LB0102M.</li>
+          <li>Rent by state, metro, or ZIP, 2025. The rent share on this page is national and it is 2022. No district rent was read.</li>
+          <li>A USDA food-plan dollar for 2025. The food lines on this page are survey means. They are not a thrifty, low-cost, or liberal food plan.</li>
+          <li>One age crossed with one job, or one age crossed with renters. Those tables are separate. They are not multiplied.</li>
+          <li>How many households borrowed to finish the month. Debt is a stock. A surplus and a loan can both be true. The share who charged the shortfall was not published.</li>
+        </ol>
+      </section>
+      <section class="checker" id="month-check" aria-labelledby="check-title">
+        <h2 id="check-title">Your month</h2>
+        <p class="lead">Answer the household, then type the month. The page estimates the deposit from the wages. Nothing is stored. The food line is a published ceiling, not an order to spend it.</p>
+        <div class="check-grid">
+          <label>Are you married?
+            <select id="you-married"><option value="no">No</option><option value="yes">Yes</option></select>
+          </label>
+          <label>Is a second adult working?
+            <select id="you-spouse"><option value="no">No</option><option value="yes">Yes</option></select>
+          </label>
+          <label>State
+            <select id="you-state">
+              <option value="0">No wage tax</option>
+              <option value="0.03">About 3%</option>
+              <option value="0.05" selected>About 5%</option>
+              <option value="0.08">About 8%</option>
+              <option value="0.10">About 10%</option>
+            </select>
+          </label>
+          <label>Your pay this month, before taxes<input id="you-gross" inputmode="decimal" value="4200"></label>
+          <label>Second adult, before taxes<input id="you-spouse-pay" inputmode="decimal" value="0"></label>
+          <label>Estimated deposit, after taxes<input id="you-pay" inputmode="decimal" value="3200"></label>
+          <label>Rent or mortgage<input id="you-rent" inputmode="decimal" value="1400"></label>
+          <label>Food at home<input id="you-food" inputmode="decimal" value="541"></label>
+          <label>Food away from home<input id="you-out" inputmode="decimal" value="0"></label>
+          <label>Car, gas, insurance<input id="you-car" inputmode="decimal" value="400"></label>
+          <label>Utilities and phone<input id="you-util" inputmode="decimal" value="250"></label>
+          <label>Health insurance and care<input id="you-health" inputmode="decimal" value="200"></label>
+          <label>Card, student, and car payments<input id="you-debt" inputmode="decimal" value="300"></label>
+          <label>Everything else<input id="you-other" inputmode="decimal" value="150"></label>
+        </div>
+        <p class="verdict" id="you-verdict">—</p>
+        <p id="you-detail"></p>
+        <ul class="moves" id="you-moves"></ul>
+        <p class="key" id="you-tax-note"></p>
+        <p class="key">Suggested food at home: $541, the 2025 average. That is a ceiling to test. The deposit is an estimate from the 2026 standard deduction and ordinary brackets, plus FICA and the state rate you picked. It is not a filed return. Change the deposit if your withholding is different.</p>
+      </section>
+      <div class="board" id="indicator-board" aria-label="Household indicators"></div>
+      <p class="setting" id="clock-setting">—</p>
+      <p class="direction" id="clock-direction"></p>
+      <p class="plain" id="plain-reading"></p>
+      <h2 class="question" id="public-question">Does the published average paycheck cover the published average month?</h2>
+      <p class="answer" id="public-answer">—</p>
+      <p class="cite" id="public-cite"></p>
+      <ul class="reading-stats" id="public-stats"></ul>
+      <p class="how-to-cite" id="how-to-cite"></p>
+      <p class="cite-meta" id="public-meta"></p>
+      <h3 class="pair-heading">Same formula, two other published groups</h3>
+      <p class="pair-lead">Each card uses income and spending from the same group and the same year. They are not blended into one young renter.</p>
+      <div class="pair-grid" id="pair-grid"></div>
+      <h3 class="pair-heading">The age average is not one job</h3>
+      <p class="pair-lead">Ages 25–34 have household income of $115,828 before taxes. That mean includes software developers at $135,980 and elementary teachers at $63,970. A job is one wage. A household can have more than one wage. These are not the same person.</p>
+      <section class="career" id="career-check" aria-labelledby="career-title">
+        <h3 class="pair-heading" id="career-title">Same spending line, different jobs</h3>
+        <p class="pair-lead">A wage clears the line only if that one paycheck is at least the household spending below it. A household can have two paychecks. This list does not add them.</p>
+        <div class="career-controls" id="career-lines" role="group" aria-label="Spending line"></div>
+        <div class="job-list" id="career-jobs"></div>
+        <p class="cite" id="career-cite"></p>
+      </section>
+      <h3 class="pair-heading">Three questions the average does not answer</h3>
+      <p class="pair-lead">Each card is one published fact. None of them says the wage should rise or fall. None of them says a person should enlist.</p>
+      <div class="pair-grid" id="question-grid"></div>
+    </section>
+
+    <details class="worksheet">
+      <summary>Worksheet: a constructed single-renter month. Not the public reading.</summary>
+    <section class="tests" id="what-moves" aria-labelledby="tests-title">
+      <h2 id="tests-title">What would move the reading</h2>
+      <p>These are arithmetic tests on the selected national bracket. They are not the public reading, and they are not a recommendation. Removing a bill raises the gap on paper. It does not remove the risk that bill was paying for.</p>
+      <div class="test-grid">
+        <div>
+          <ol class="test-list" id="move-list"></ol>
+          <p class="test-note" id="move-path"></p>
+        </div>
+        <aside class="test-card">
+          <h3>Named tests</h3>
+          <p id="savings-test"></p>
+          <p id="insurance-test"></p>
+          <p class="scope-note" id="scope-note"></p>
+        </aside>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div>
+        <h2 id="bracket-heading">Age bracket</h2>
+        <p id="as-of">Working profile for November 2026. Switching brackets loads that bracket’s national averages.</p>
+      </div>
+      <div class="bracket-switch" role="group" aria-labelledby="bracket-heading" id="bracket-controls"></div>
+    </div>
+    <ul class="legend">
+      <li><i class="swatch is-short" aria-hidden="true"></i> Red — short this month</li>
+      <li><i class="swatch is-treading" aria-hidden="true"></i> Yellow — near zero</li>
+      <li><i class="swatch is-ahead" aria-hidden="true"></i> Green — ahead</li>
+    </ul>
+
+    <div class="layout">
+      <article class="panel" id="national-panel" aria-labelledby="national-title">
+        <div class="panel-head">
+          <p class="panel-kicker">Left side · national average</p>
+          <h2 id="national-title">Typical single renter</h2>
+          <p class="gap-value" id="national-gap">—</p>
+          <p class="status" id="national-status"></p>
+          <p class="summary" id="national-summary"></p>
+          <p class="equation" id="national-equation"></p>
+          <p class="caveat" id="national-caveat"></p>
+        </div>
+        <dl class="income-grid" id="national-income"></dl>
+        <div id="national-list"></div>
+        <dl class="totals">
+          <dt>Total monthly costs</dt>
+          <dd id="national-total">—</dd>
+        </dl>
+      </article>
+
+      <article class="panel" id="user-panel" aria-labelledby="user-title">
+        <div class="panel-head">
+          <p class="panel-kicker">Right side · your numbers</p>
+          <h2 id="user-title">Your survival gap</h2>
+          <p class="gap-value" id="user-gap" aria-live="polite">—</p>
+          <p class="status" id="user-status"></p>
+          <p class="delta" id="user-delta"></p>
+          <p class="equation" id="user-equation"></p>
+          <div class="actions">
+            <button type="button" class="btn" id="reset-averages">Reset to national averages</button>
+          </div>
+        </div>
+
+        <form id="user-form" autocomplete="off">
+          <div class="group">
+            <h3>Income</h3>
+            <p class="group-note">Take-home is what the gap uses. Gross is only here so the Tennessee withholding estimate can refill it. Taxes are not listed again below.</p>
+            <label class="field" id="field-gross">
+              <span>
+                <span class="field-label">Gross monthly pay</span>
+                <span class="field-source">Optional. Changing this rewrites take-home with the Tennessee estimate.</span>
+              </span>
+              <span class="money"><span aria-hidden="true">$</span><input id="user-gross" inputmode="decimal" aria-describedby="takehome-note"></span>
+            </label>
+            <label class="field" id="field-takehome">
+              <span>
+                <span class="field-label">Monthly take-home</span>
+                <span class="field-source" id="takehome-note">Tennessee: no state tax on wages. Enter your actual deposit if you pay a state income tax.</span>
+              </span>
+              <span class="money"><span aria-hidden="true">$</span><input id="user-takehome" inputmode="decimal"></span>
+            </label>
+          </div>
+          <div id="user-fields"></div>
+        </form>
+
+        <dl class="totals">
+          <dt>Your total monthly costs</dt>
+          <dd id="user-total">—</dd>
+        </dl>
+
+        <div class="compare" id="compare">
+          <h3>Costs against take-home</h3>
+          <div class="compare-row">
+            <span><span>National costs</span><span id="compare-national-label"></span></span>
+            <div class="track">
+              <div class="fill" id="national-cost-fill"></div>
+              <div class="income-mark" id="national-income-mark" title="National take-home"></div>
+            </div>
+          </div>
+          <div class="compare-row">
+            <span><span>Your costs</span><span id="compare-user-label"></span></span>
+            <div class="track">
+              <div class="fill is-user" id="user-cost-fill"></div>
+              <div class="income-mark" id="user-income-mark" title="Your take-home"></div>
+            </div>
+          </div>
+          <p class="compare-key">Bar length is monthly costs. The green tick is take-home. A bar that passes the tick does not cover the month.</p>
+        </div>
+      </article>
+    </div>
+    </details>
+
+    <section class="method" id="method">
+      <button class="sources-toggle" id="method-toggle" type="button" aria-expanded="false" aria-controls="method-list">
+        What the indicator is
+        <span>Show</span>
+      </button>
+      <div class="source-list is-closed" id="method-list" hidden>
+      <h2 id="method-title" class="visually-hidden">What the indicator is</h2>
+      <p>The citeable test is dollars, not a percent. A month covers when income before taxes is at least reported spending, from the same group and the same year. All consumer units, 2025: $110,847 against $81,905, which is $28,942 over the year, about $2,412 a month. Ages 25–34: $115,828 against $78,579, about $3,104 a month. Renters, every age: $74,011 against $59,943, about $1,172 a month. Income before taxes is not the deposit. Expenditures are reported spending, not a required stack. Age and renter are separate tables. This page does not multiply them into one young renter.</p>
+      <p>The age mean is not a teacher, a nurse, or a developer. Ages 25–34 report $115,828 before taxes because that table mixes households. Software developers have a median wage of $135,980. Elementary teachers have a median wage of $63,970. A wage clears a line only when that one paycheck is at least the spending on the line. Two paychecks are not added. The worksheet below is a constructed month, not this reading.</p>
+      <p>Three other published facts sit beside that average. A federal floor of $7.25 an hour, unchanged since July 24, 2009, is $15,080 a year at 40 hours. In 2024, 1.0 percent of hourly workers reported that wage or less. An E-1 food allowance is $476.95 a month on top of basic pay, and it is not cash for rent. In 2025, 63 percent of adults said they would cover a $400 expense with cash or its equivalent, and 55 percent said they had three months of expenses saved. Sixteen percent did not pay every bill in the prior month. Those facts do not say whether a wage should rise or whether a person should enlist.</p>
+      <p>Ages shown on the worksheet are 25–32, 32–40, and 42–50. Ages 33–41 overlap the middle bracket at 32–40 only through 40. Age 41 and ages outside these ranges are not modeled.</p>
+      <p id="stack-note"></p>
+      <p>Your entries stay in this browser. Nothing is uploaded. Changing a field does not change the national number.</p>
+      </div>
+    </section>
+
+    <footer class="sources" id="data-sources">
+      <button class="sources-toggle" id="sources-toggle" type="button" aria-expanded="false" aria-controls="source-list">
+        Data sources
+        <span>Show</span>
+      </button>
+      <div class="source-list is-closed" id="source-list" hidden>
+      <p class="fine">Vintage: November 22, 2026. The page reads <code>readings.json</code> when that file is served beside it. On this file, or if the fetch fails, it keeps the numbers written below. A scheduled job outside this page can rewrite that file from FRED or BLS. It cannot turn the annual survey into a monthly CPI release. CPI-U may update every month. The survival pair updates when the annual observation is published.</p>
+      <ol>
+        <li>U.S. Bureau of Labor Statistics, Consumer Expenditure Surveys, 2025, news release USDL-26-1619, October 29, 2026. <a href="https://www.bls.gov/news.release/cesan.nr0.htm">bls.gov/news.release/cesan.nr0.htm</a>. All consumer units: income before taxes $110,847, expenditures $81,905. Also food at home $6,491, food away $4,142, alcohol $630, apparel $2,010, gasoline $2,503, utilities $4,931, healthcare $6,470, tobacco $365, rented dwellings $6,272. Those item lines are annual means, not single-renter monthly bills.</li>
+        <li>Same survey, read from FRED on November 22, 2026. Ages 25–34: income before taxes $115,828 (<a href="https://fred.stlouisfed.org/series/CXUINCBFTAXLB0403M">CXUINCBFTAXLB0403M</a>), expenditures $78,579 (<a href="https://fred.stlouisfed.org/series/CXUTOTALEXPLB0403M">CXUTOTALEXPLB0403M</a>). Renters: income before taxes $74,011 (<a href="https://fred.stlouisfed.org/series/CXUINCBFTAXLB1705M">CXUINCBFTAXLB1705M</a>), expenditures $59,943 (<a href="https://fred.stlouisfed.org/series/CXUTOTALEXPLB1705M">CXUTOTALEXPLB1705M</a>).</li>
+        <li>Defense Finance and Accounting Service, basic pay effective January 1, 2026. <a href="https://www.dfas.mil/MilitaryMembers/payentitlements/Pay-Tables/Basic-Pay/EM/">Enlisted</a>. <a href="https://www.dfas.mil/MilitaryMembers/payentitlements/Pay-Tables/Basic-Pay/CO/">Officers</a>. E-1 with 4 months or more: $2,407.20 a month. E-4 over 4 years: $3,658.50. O-1 with 2 years or less: $4,150.20. Career check uses basic pay times 12. It does not add housing or food allowances.</li>
+        <li>Bureau of Labor Statistics, Occupational Outlook Handbook, May 2025 medians. Elementary teachers except special education $63,970. High school teachers $72,040. Registered nurses $97,550. Software developers $135,980. Food and beverage serving and related workers $31,710. These are national medians, not starting pay and not one employer.</li>
+        <li>U.S. Department of Labor, Wage and Hour Division. Federal minimum wage $7.25 an hour, effective July 24, 2009. <a href="https://www.dol.gov/agencies/whd/minimum-wage">dol.gov/agencies/whd/minimum-wage</a>. State rates updated November 5, 2026: Tennessee has no state minimum, so the federal rate applies. California $16.90. Washington $17.13. New York City $17.00. <a href="https://www.dol.gov/agencies/whd/minimum-wage/state">State table</a>.</li>
+        <li>Bureau of Labor Statistics, Characteristics of minimum wage workers, 2024, Report 1115, June 2025. <a href="https://www.bls.gov/opub/reports/minimum-wage/2024/">bls.gov/opub/reports/minimum-wage/2024</a>. Of 80.3 million hourly workers, 82,000 earned exactly $7.25 and 760,000 earned less. Together, 1.0 percent. Reported wages exclude tips.</li>
+        <li>Defense Finance and Accounting Service, Basic Allowance for Subsistence, January 1, 2026. Enlisted $476.95 a month. Officers $328.48. <a href="https://www.dfas.mil/MilitaryMembers/payentitlements/Pay-Tables/BAS/">dfas.mil BAS table</a>. This is a food allowance, not rent.</li>
+        <li>Board of Governors of the Federal Reserve System, Economic Well-Being of U.S. Households in 2025, May 2026. <a href="https://www.federalreserve.gov/publications/2026-economic-well-being-of-us-households-in-2025-executive-summary.htm">Executive summary</a>. Sixty-three percent would cover a $400 expense with cash or its equivalent. Fifty-five percent had three months of expenses saved. Sixteen percent did not pay all bills in the prior month. Survey fielded October 17–28, 2025.</li>
+        <li>Board of Governors of the Federal Reserve System, Consumer Credit G.19, September 2026, released November 6, 2026. <a href="https://www.federalreserve.gov/releases/g19/current/">federalreserve.gov/releases/g19/current</a>. Revolving credit outstanding $1,368.5 billion. Student-loan memo $1,884.6 billion. Motor-vehicle-loan memo $1,589.8 billion. Commercial-bank credit-card APR, all accounts, 21.19 percent.</li>
+        <li>Federal Reserve Bank of New York, Quarterly Report on Household Debt and Credit, Q3 2026, November 10, 2026. <a href="https://www.newyorkfed.org/newsevents/news/research/2026/20261110">Press release</a>. Total household debt $19.105 trillion. Mortgage $13.374 trillion. Credit cards $1.285 trillion. Student loans $1.656 trillion. Auto loans $1.734 trillion. Flow into 90-day delinquency: student loans 7.72 percent, credit cards 6.87 percent, auto loans 3.02 percent, mortgages 1.60 percent. A stock is not one household's monthly bill.</li>
+        <li>FRED, Consumer Expenditure Surveys, 2025. Lowest-fifth wages and salaries $5,656, <a href="https://fred.stlouisfed.org/series/CXU900000LB0102M">CXU900000LB0102M</a>. One-person income $56,302 and spending $50,479. Two-or-more-person income $134,930 and spending $95,585. <a href="https://fred.stlouisfed.org/series/CXUINCBFTAXLB0502M">CXUINCBFTAXLB0502M</a>, <a href="https://fred.stlouisfed.org/series/CXUTOTALEXPLB0502M">CXUTOTALEXPLB0502M</a>, <a href="https://fred.stlouisfed.org/series/CXUINCBFTAXLB0503M">CXUINCBFTAXLB0503M</a>, <a href="https://fred.stlouisfed.org/series/CXUTOTALEXPLB0503M">CXUTOTALEXPLB0503M</a>. All-units income after taxes, latest observation 2023: $87,869, <a href="https://fred.stlouisfed.org/series/CXUINCAFTAXLB0101M">CXUINCAFTAXLB0101M</a>. Not paired with 2025 spending.</li>
+        <li>FRED, number of earners, 2025. Single, one earner: income $75,657, spending $57,711. Two or more people, one earner: income $96,507, spending $81,526. Two earners: income $164,448, spending $105,056. Three or more earners: income $191,280, spending $122,443. Two or more people, no earner: income $51,675, spending $64,465. Single, no earner: income $30,602, spending $40,869. Series CXUINCBFTAXLB0703M, CXUTOTALEXPLB0703M, CXUINCBFTAXLB0705M, CXUTOTALEXPLB0705M, CXUINCBFTAXLB0706M, CXUTOTALEXPLB0706M, CXUINCBFTAXLB0707M, CXUTOTALEXPLB0707M, CXUINCBFTAXLB0704M, CXUTOTALEXPLB0704M, CXUINCBFTAXLB0702M, CXUTOTALEXPLB0702M.</li>
+        <li>FRED, composition, 2025. Married couple, oldest child under 6: income $182,660, spending $112,479. Oldest child 6 to 17: income $177,447, spending $124,691. One parent, at least one child under 18: income $68,174, spending $67,732. Series CXUINCBFTAXLB0605M, CXUTOTALEXPLB0605M, CXUINCBFTAXLB0606M, CXUTOTALEXPLB0606M, CXUINCBFTAXLB0609M, CXUTOTALEXPLB0609M.</li>
+        <li>FRED, quintiles, 2024 and the 2025 middle fifth. Lowest 2024: income $16,658, spending $35,046. Second 2024: income $42,925, spending $50,054. Middle 2024: income $74,474, spending $66,900. Middle 2025: income $78,584, spending $68,983. Series CXUINCBFTAXLB0102M, CXUTOTALEXPLB0102M, CXUINCBFTAXLB0103M, CXUTOTALEXPLB0103M, CXUINCBFTAXLB0104M, CXUTOTALEXPLB0104M.</li>
+        <li>FRED, CPI-U, CPIAUCSL. October 2026 observation 337.476, index 1982–84 = 100, seasonally adjusted, updated November 10, 2026. Next release date shown: December 10, 2026. Monthly price index. Not household income or spending. <a href="https://fred.stlouisfed.org/series/CPIAUCSL">fred.stlouisfed.org/series/CPIAUCSL</a>.</li>
+        <li>FRED, age of reference person, 2025. Under 25: income $52,178, spending $54,136. Ages 45–54: income $148,365, spending $106,658. Lowest-fifth mean age 59.4, <a href="https://fred.stlouisfed.org/series/CXU980020LB0102M">CXU980020LB0102M</a>. Earner count in the lowest fifth ends in 2009 at 0.5, <a href="https://fred.stlouisfed.org/series/CXU980030LB0102M">CXU980030LB0102M</a>. Not a 2025 count. All-units mean age was not opened.</li>
+        <li>Board of Governors of the Federal Reserve System, Economic Well-Being of U.S. Households in 2025, living arrangements and care. <a href="https://www.federalreserve.gov/publications/2026-economic-well-being-of-us-households-in-2025-living-arrangements-care-work.htm">Living arrangements</a>. Forty-nine percent of adults under 30 lived with a parent. One-fourth of parents of children under 13 used paid childcare. Among families who paid for both, median childcare $1,083 a month and median housing $1,900.</li>
+        <li>Harvard Joint Center for Housing Studies, America's Rental Housing 2024. <a href="https://www.jchs.harvard.edu/americas-rental-housing-2024">jchs.harvard.edu/americas-rental-housing-2024</a>. In 2022, half of U.S. renters, 22.4 million households, spent more than 30 percent of income on rent and utilities. That is 2022, not 2025.</li>
+        <li>Tennessee Department of Revenue: Tennessee does not tax wages and salaries. Hall income tax on interest and dividends was fully repealed as of January 1, 2021. Federal income-tax withholding and FICA still apply. <a href="https://www.tn.gov/revenue/taxes/hall-income-tax.html">tn.gov/revenue/taxes/hall-income-tax.html</a></li>
+        <li>Project anchors, held next to those releases and labeled on each row: 1-bedroom rent median about $1,400; groceries about $450; car payment about $697 among borrowers; insurance about $175; gas about $175; utilities plus internet about $250; phone about $65; card minimum about $125; student loan about $300 among borrowers in repayment; dining $250–$300; subscriptions about $75; nicotine about $40 among users; alcohol about $50; cannabis about $75 among buyers; adult entertainment about $25 among subscribers; clothes about $75; healthcare out-of-pocket about $100 for a younger insured adult; sports-betting median about $63. Collectibles have no stable national monthly mean.</li>
+      </ol>
+      <p class="fine">Cite the graph, the question card, the table, and the date. Public source: <a href="https://github.com/SpikeSpiegelOG/Survival-Rate">SpikeSpiegelOG/Survival-Rate</a>. Do not cite the worksheet as the average person. This page is a public indicator, not a statistical release, a credit product, or advice.</p>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * SURVIVAL_DATA
+     * --------------
+     * Single replaceable model. A later API can return this same shape:
+     *   { asOf, tax, categories, brackets, fullBillStack }
+     *
+     * Calculation
+     * -----------
+     * Public reading (the citable indicator)
+     * ------------------------------------
+     * Question: can the average person afford rent this month?
+     * Rent check: yes when takeHome > rent. The reading also states what is left.
+     * Shown beside it, not substituted for it:
+     *   landlord screen — gross >= 3 × rent (usually gross, not take-home)
+     *   HUD cost-burden line — housing above 30% of income
+     * Survival Gap = takeHome - sum(category amounts)
+     * A yes on the rent check can sit next to a negative month. Cite both.
+     *
+     * Personal panel
+     * --------------
+     * Same arithmetic, using the form. Not the public reading.
+     * Delta = personal gap - national gap.
+     * Positive delta means more surplus, or a smaller shortfall, than the bracket.
+     *
+     * Take-home bridge (Tennessee, single earner, wages only)
+     * -------------------------------------------------------
+     * Anchors from the project brief, inside a $4,000–$6,000 gross range:
+     *   $4,000 gross → $3,250 take-home
+     *   $6,000 gross → $4,700 take-home
+     * Kept per extra gross dollar in that range: 0.725
+     * That is FICA at 7.65% plus a simplified federal withholding allowance.
+     * Tennessee does not tax wages. Do not add a state-income-tax line.
+     * If a premium is already withheld, lower the healthcare field rather than
+     * subtracting it twice.
+     *
+     * Why prefills are not every sticker price at once
+     * -------------------------------------------------
+     * The full common-bill stack at the brief's anchors is about $4,162 before
+     * optional categories. Most single renters do not carry every bill.
+     * Prefills are age-bracket typical outlays, including zeros. Sticker prices
+     * stay on the row so a reader can put the full bill back in.
+     *
+     * Audited totals (do not let the narrative drift from the arithmetic):
+     *   25–32  gross 4772  take-home 3810  costs 3910  gap -100
+     *   32–40  gross 5400  take-home 4265  costs 4257  gap +8
+     *   42–50  gross 5880  take-home 4613  costs 4578  gap +35
+     */
+    const SURVIVAL_DATA = {
+      asOf: "November 2026",
+      tax: {
+        state: "Tennessee",
+        stateWageTax: 0,
+        // takeHome ≈ 3250 + (gross - 4000) * marginalKeep
+        anchorGrossLow: 4000,
+        anchorNetLow: 3250,
+        marginalKeep: 0.725
+      },
+      // Sticker stack if every common bill is on. Not the age-bracket average.
+      // 1400+450+697+175+175+250+65+125+300+275+75+75+100 = 4162
+      fullBillStack: {
+        amount: 4162,
+        excludes: "nicotine, alcohol, cannabis, adult entertainment, sports betting, collectibles"
+      },
+      // First published setting. Later months compare against the previous
+      // published gap. A larger gap is further from midnight. A smaller gap,
+      // or a deeper shortfall, is closer. This is the direction rule.
+      published: {
+        asOf: "2025",
+        universe: "All consumer units",
+        incomeBeforeTaxes: 110847,
+        expenditures: 81905,
+        source: "BLS Consumer Expenditure Surveys, news release USDL-26-1619, Table 1, released October 29, 2026",
+        url: "https://www.bls.gov/news.release/cesan.nr0.htm",
+        note: "Income before taxes is not take-home. Expenditures are reported spending, not a required stack. October and November 2025 collection was missed; BLS used a weight adjustment."
+      },
+      // Read from FRED, November 22, 2026. Both cells in a pair are 2025
+      // annual means for the same published group. Not a young-renter cross-tab.
+      pairs: [
+        {
+          id: "age-25-34",
+          universe: "Ages 25–34",
+          asOf: "2025",
+          incomeBeforeTaxes: 115828,
+          expenditures: 78579,
+          series: "CXUINCBFTAXLB0403M / CXUTOTALEXPLB0403M",
+          url: "https://fred.stlouisfed.org/series/CXUINCBFTAXLB0403M",
+          why: "Reference person ages 25–34. Not 25–32, and not renters only."
+        },
+        {
+          id: "renters",
+          universe: "Renters",
+          asOf: "2025",
+          incomeBeforeTaxes: 74011,
+          expenditures: 59943,
+          series: "CXUINCBFTAXLB1705M / CXUTOTALEXPLB1705M",
+          url: "https://fred.stlouisfed.org/series/CXUINCBFTAXLB1705M",
+          why: "Renters of every age, including rent-free in lieu of wages. Not ages 25–34."
+        }
+      ],
+      // Pay is one person's published wage. Spending is a household mean.
+      // The check does not add housing, meals, or allowances that a job may furnish.
+      careers: [
+        {
+          id: "elementary",
+          label: "Elementary teacher",
+          annualPay: 63970,
+          detail: "Median annual wage, elementary school teachers except special education, May 2025. Not a starting salary, and not one school district.",
+          source: "BLS Occupational Outlook Handbook, kindergarten and elementary school teachers"
+        },
+        {
+          id: "high-school",
+          label: "High school teacher",
+          annualPay: 72040,
+          detail: "Median annual wage, high school teachers, May 2025. Not a starting salary.",
+          source: "BLS Occupational Outlook Handbook, high school teachers"
+        },
+        {
+          id: "nurse",
+          label: "Registered nurse",
+          annualPay: 97550,
+          detail: "Median annual wage, registered nurses, May 2025. $46.90 an hour.",
+          source: "BLS Occupational Outlook Handbook, registered nurses"
+        },
+        {
+          id: "developer",
+          label: "Software developer",
+          annualPay: 135980,
+          detail: "Median annual wage, software developers, May 2025. This is the wage that pulls an age average up. It is not the typical job.",
+          source: "BLS Occupational Outlook Handbook, software developers"
+        },
+        {
+          id: "service",
+          label: "Food and drink service",
+          annualPay: 31710,
+          detail: "Median $15.24 an hour, $31,710 a year, May 2025. Includes counter workers. Not a Starbucks wage.",
+          source: "BLS Occupational Outlook Handbook, food and beverage serving and related workers"
+        },
+        {
+          id: "e1",
+          label: "Enlisted, E-1",
+          annualPay: 28886,
+          detail: "Basic pay $2,407.20 a month with 4 months or more, times 12. The separate food allowance is $476.95 a month and is not in this wage.",
+          source: "DFAS basic pay, enlisted, effective January 1, 2026"
+        },
+        {
+          id: "e4",
+          label: "Enlisted, E-4 over 4",
+          annualPay: 43902,
+          detail: "Basic pay $3,658.50 a month, over 4 years, times 12. Basic pay only.",
+          source: "DFAS basic pay, enlisted, effective January 1, 2026"
+        },
+        {
+          id: "o1",
+          label: "Officer, O-1",
+          annualPay: 49802,
+          detail: "Basic pay $4,150.20 a month, 2 years or less, times 12. Basic pay only.",
+          source: "DFAS basic pay, officers, effective January 1, 2026"
+        }
+      ],
+      history: [
+        { asOf: "2025", universe: "All consumer units", coverage: 1.3534, note: "First published setting from Table 1." }
+      ],
+      // Counterfactual only. Not part of the public reading.
+      // $200 is a round monthly savings deposit used to test the question
+      // "what if a savings account contribution is required?" It is not a
+      // federal standard and not advice.
+      tests: {
+        savingsMonthly: 200
+      },
+      categories: [
+        {
+          id: "rent",
+          group: "Housing",
+          label: "Rent, 1-bedroom",
+          source: "Median 1-bedroom anchor ≈ $1,400. Not the BLS rented-dwellings mean, which averages owners at $0 into the figure ($6,272/year across all consumer units in 2025)."
+        },
+        {
+          id: "groceries",
+          group: "Food",
+          label: "Groceries",
+          source: "Brief anchor ≈ $450 for one adult. BLS 2025 food at home was $541/month per consumer unit, all household sizes."
+        },
+        {
+          id: "dining",
+          group: "Food",
+          label: "Fast food and dining",
+          source: "Brief anchor $250–$300. BLS 2025 food away from home was $345/month per consumer unit."
+        },
+        {
+          id: "carPayment",
+          group: "Transportation",
+          label: "Car payment",
+          source: "About $697/month among borrowers with a payment. Fed G.19, finance-company new-car amount financed $41,705 (September 2026). Prefill is lower where many people have no note."
+        },
+        {
+          id: "carInsurance",
+          group: "Transportation",
+          label: "Car insurance",
+          source: "Brief anchor ≈ $175. Inside BLS “other vehicle expenses,” not published alone."
+        },
+        {
+          id: "gas",
+          group: "Transportation",
+          label: "Gas",
+          source: "Brief anchor ≈ $175. BLS 2025 gasoline and other fuels were $209/month per consumer unit."
+        },
+        {
+          id: "utilities",
+          group: "Home and phone",
+          label: "Utilities and internet",
+          source: "Brief anchor ≈ $250 for a small rental. BLS 2025 utilities, fuels, and public services were $411/month per consumer unit, including houses."
+        },
+        {
+          id: "phone",
+          group: "Home and phone",
+          label: "Phone",
+          source: "Typical single-line wireless bill ≈ $65. No standalone federal monthly series."
+        },
+        {
+          id: "creditCard",
+          group: "Debt",
+          label: "Credit-card minimum",
+          source: "Brief anchor ≈ $125 on a revolving balance near $4,200. Fed G.19, September 2026: revolving credit $1,368.5 billion; card APR 21.19% on all commercial-bank accounts. G.19 does not publish a per-person minimum."
+        },
+        {
+          id: "studentLoans",
+          group: "Debt",
+          label: "Student loans",
+          source: "Brief anchor ≈ $300 among borrowers in repayment. Fed G.19 student-loan memo, September 2026: $1,884.6 billion outstanding. Prefill includes people with no payment."
+        },
+        {
+          id: "subscriptions",
+          group: "Everyday",
+          label: "Subscriptions",
+          source: "Streaming and app bundles ≈ $75. No single federal series."
+        },
+        {
+          id: "clothes",
+          group: "Everyday",
+          label: "Clothes",
+          source: "Brief anchor ≈ $75. BLS 2025 apparel and services were $168/month per consumer unit."
+        },
+        {
+          id: "healthcare",
+          group: "Health",
+          label: "Healthcare",
+          source: "Spending left after take-home: employee premium not already withheld, plus copays. Brief anchor ≈ $100 for a younger insured adult. BLS 2025 healthcare was $539/month per consumer unit, mostly premiums, often shared."
+        },
+        {
+          id: "nicotine",
+          group: "Other spending",
+          label: "Nicotine",
+          source: "Brief anchor ≈ $40 among users. BLS 2025 tobacco and smoking supplies were $30/month per consumer unit, including non-users."
+        },
+        {
+          id: "alcohol",
+          group: "Other spending",
+          label: "Alcohol",
+          source: "Brief anchor ≈ $50. BLS 2025 alcoholic beverages were $53/month per consumer unit."
+        },
+        {
+          id: "cannabis",
+          group: "Other spending",
+          label: "Cannabis",
+          source: "Brief anchor ≈ $75 among buyers. Not a standard BLS line. Prefill is lower because many people spend $0. Legality depends on the state."
+        },
+        {
+          id: "adultEntertainment",
+          group: "Other spending",
+          label: "Adult entertainment",
+          source: "Brief anchor ≈ $25 among subscribers. Incidence-weighted. Not a BLS line."
+        },
+        {
+          id: "sportsBetting",
+          group: "Other spending",
+          label: "Sports betting",
+          source: "Brief anchor: median ≈ $63/month. The mean among active bettors is higher. Prefill is not the active-bettor mean."
+        },
+        {
+          id: "collectibles",
+          group: "Other spending",
+          label: "Collectibles",
+          source: "Optional. No stable national monthly mean. The prefill is a placeholder, not a survey estimate. Set it to your number or to 0."
+        }
+      ],
+      brackets: {
+        "25-32": {
+          id: "25-32",
+          label: "25–32",
+          grossMonthly: 4772,
+          takeHome: 3810,
+          summary: "Typically negative $50 to $150 a month.",
+          detail: "Early-career single earner. Student-loan payments are more common. Healthcare out-of-pocket is still low. The displayed gap is −$100.",
+          costs: {
+            rent: 1400,
+            groceries: 450,
+            dining: 250,
+            carPayment: 500,
+            carInsurance: 165,
+            gas: 165,
+            utilities: 250,
+            phone: 65,
+            creditCard: 110,
+            studentLoans: 235,
+            subscriptions: 70,
+            clothes: 60,
+            healthcare: 80,
+            nicotine: 20,
+            alcohol: 42,
+            cannabis: 18,
+            adultEntertainment: 8,
+            sportsBetting: 22,
+            collectibles: 0
+          }
+        },
+        "32-40": {
+          id: "32-40",
+          label: "32–40",
+          grossMonthly: 5400,
+          takeHome: 4265,
+          summary: "Treading water.",
+          detail: "Pay has caught more of the bills. The car note and the card minimum are closer to the national borrower figures. The displayed gap is +$8.",
+          costs: {
+            rent: 1480,
+            groceries: 470,
+            dining: 275,
+            carPayment: 600,
+            carInsurance: 175,
+            gas: 175,
+            utilities: 265,
+            phone: 65,
+            creditCard: 125,
+            studentLoans: 210,
+            subscriptions: 75,
+            clothes: 75,
+            healthcare: 105,
+            nicotine: 29,
+            alcohol: 50,
+            cannabis: 30,
+            adultEntertainment: 12,
+            sportsBetting: 33,
+            collectibles: 8
+          }
+        },
+        "42-50": {
+          id: "42-50",
+          label: "42–50",
+          grossMonthly: 5880,
+          takeHome: 4613,
+          summary: "Barely breaking even.",
+          detail: "Higher earnings, a full car payment, and higher healthcare. Student loans are smaller. The displayed gap is +$35.",
+          costs: {
+            rent: 1570,
+            groceries: 506,
+            dining: 285,
+            carPayment: 697,
+            carInsurance: 190,
+            gas: 180,
+            utilities: 280,
+            phone: 68,
+            creditCard: 130,
+            studentLoans: 120,
+            subscriptions: 72,
+            clothes: 80,
+            healthcare: 250,
+            nicotine: 24,
+            alcohol: 48,
+            cannabis: 20,
+            adultEntertainment: 10,
+            sportsBetting: 28,
+            collectibles: 20
+          }
+        }
+      }
+    };
+
+    const GROUP_NOTES = {
+      "Other spending": "Common for some households, absent for others. Zero is a valid entry. These prefills are not a suggestion."
+    };
+
+    function estimateTakeHome(gross) {
+      const tax = SURVIVAL_DATA.tax;
+      const net = tax.anchorNetLow + (gross - tax.anchorGrossLow) * tax.marginalKeep;
+      return Math.round(net);
+    }
+
+    function sumCosts(costs) {
+      const known = new Set(SURVIVAL_DATA.categories.map((category) => category.id));
+      const base = SURVIVAL_DATA.categories.reduce((total, category) => {
+        return total + (Number(costs[category.id]) || 0);
+      }, 0);
+      const extra = Object.keys(costs).reduce((total, key) => {
+        return known.has(key) ? total : total + (Number(costs[key]) || 0);
+      }, 0);
+      return base + extra;
+    }
+
+    function gapOf(takeHome, costs) {
+      return takeHome - costs;
+    }
+
+    function rentReading(bracket) {
+      const rent = bracket.costs.rent;
+      const housing = rent + (Number(bracket.costs.utilities) || 0);
+      return {
+        rent: rent,
+        housing: housing,
+        leftAfterRent: bracket.takeHome - rent,
+        checkClears: bracket.takeHome > rent,
+        takeHomeShare: rent / bracket.takeHome,
+        grossShare: rent / bracket.grossMonthly,
+        housingShareOfTakeHome: housing / bracket.takeHome,
+        landlordScreen: bracket.grossMonthly >= rent * 3,
+        landlordNeed: rent * 3
+      };
+    }
+
+    /**
+     * Color bands
+     *   below -$40            short        red
+     *   -$40 through +$75     near zero    yellow
+     *     under +$15          treading water
+     *     +$15 through +$75   barely breaking even
+     *   above +$75            ahead        green
+     */
+    function classify(gap) {
+      if (gap < -40) {
+        return { key: "short", label: "Short this month" };
+      }
+      if (gap <= 75) {
+        return {
+          key: gap < 15 ? "treading" : "even",
+          label: gap < 15 ? "Treading water" : "Barely breaking even"
+        };
+      }
+      return { key: "ahead", label: "Ahead this month" };
+    }
+
+    function formatMoney(value, signed) {
+      const rounded = Math.round(Number(value) || 0);
+      const body = Math.abs(rounded).toLocaleString("en-US");
+      if (rounded < 0) return "−$" + body;
+      if (signed && rounded > 0) return "+$" + body;
+      return "$" + body;
+    }
+
+    function parseMoney(raw) {
+      const cleaned = String(raw == null ? "" : raw).replace(/[^0-9.]/g, "");
+      if (!cleaned) return 0;
+      const value = Number.parseFloat(cleaned);
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    function minutesToMidnight(gap) {
+      return Math.max(0.5, Math.min(18, 8 + gap / 25));
+    }
+
+    function auditProfiles() {
+      const problems = [];
+      Object.keys(SURVIVAL_DATA.brackets).forEach((id) => {
+        const bracket = SURVIVAL_DATA.brackets[id];
+        const costs = sumCosts(bracket.costs);
+        const net = estimateTakeHome(bracket.grossMonthly);
+        if (net !== bracket.takeHome) {
+          problems.push(id + " take-home " + bracket.takeHome + " ≠ formula " + net);
+        }
+        SURVIVAL_DATA.categories.forEach((category) => {
+          if (typeof bracket.costs[category.id] !== "number") {
+            problems.push(id + " missing " + category.id);
+          }
+        });
+        bracket._costs = costs;
+        bracket._gap = gapOf(bracket.takeHome, costs);
+      });
+      return problems;
+    }
+
+    const state = {
+      bracketId: "25-32",
+      careerId: "elementary",
+      lineId: "age-25-34"
+    };
+
+    function currentBracket() {
+      return SURVIVAL_DATA.brackets[state.bracketId];
+    }
+
+    function previousSetting(bracketId) {
+      const history = SURVIVAL_DATA.history.filter((entry) => entry.bracketId === bracketId);
+      if (history.length < 2) return null;
+      return history[history.length - 2];
+    }
+
+    function coverageOf(takeHome, costs) {
+      if (!costs) return 0;
+      return takeHome / costs;
+    }
+
+    function formatCoverage(rate) {
+      return (rate * 100).toFixed(1) + "%";
+    }
+
+    function officialBracket() {
+      return SURVIVAL_DATA.brackets["25-32"];
+    }
+
+    function directionOf(coverage, previousCoverage) {
+      if (previousCoverage == null) {
+        return "First published setting. The next reading is closer to a short month if coverage falls, and further if it rises.";
+      }
+      const delta = coverage - previousCoverage;
+      if (Math.abs(delta) < 0.0005) return "Unchanged from the previous reading.";
+      const points = Math.abs(delta * 100).toFixed(1);
+      if (delta > 0) {
+        return "Further from a short month than the previous reading, by " + points + " points of coverage.";
+      }
+      return "Closer to a short month than the previous reading, by " + points + " points of coverage.";
+    }
+
+    function renderPublicReading() {
+      const published = SURVIVAL_DATA.published;
+      const coverage = coverageOf(published.incomeBeforeTaxes, published.expenditures);
+      const gap = gapOf(published.incomeBeforeTaxes, published.expenditures);
+      const previous = SURVIVAL_DATA.history.length > 1
+        ? SURVIVAL_DATA.history[SURVIVAL_DATA.history.length - 2]
+        : null;
+      const answer = document.getElementById("public-answer");
+      document.getElementById("clock-setting").textContent = "Two fifths short. The average is not.";
+      document.getElementById("clock-direction").textContent =
+        "From 2024 to 2025, average income rose 6.4 percent and average spending rose 4.3 percent. Prices rose 2.6 percent. The average month still covers. Table 3 for 2024 was not read, so this page does not say whether the bottom fifth moved closer to its line.";
+      document.getElementById("plain-reading").textContent =
+        "A month covers when income is at least the spending. Spending here already includes food out, alcohol, entertainment, and the other hobbies in the survey. " +
+        "The average household clears by " + formatMoney(gap) + " over the year, about " + formatMoney(Math.round(gap / 12)) + " a month, before taxes. " +
+        "The lowest fifth is short " + formatMoney(Math.round((37935 - 18125) / 12)) + " a month. The second fifth is short " + formatMoney(Math.round((51405 - 46080) / 12)) + " a month. " +
+        "That is about 55 million households. The top fifth is what makes the average look fine.";
+
+      answer.textContent = "The average clears. The bottom two fifths do not.";
+      answer.className = "answer is-" + (coverage >= 1 ? "yes" : "no");
+      document.getElementById("public-question").textContent =
+        "After the bills and the hobbies, does the month cover?";
+
+      document.getElementById("public-cite").textContent =
+        formatMoney(published.incomeBeforeTaxes) + " income before taxes, " +
+        formatMoney(published.expenditures) + " expenditures. Table 1, all consumer units.";
+
+      document.getElementById("public-meta").textContent =
+        published.source + ". " + published.note +
+        " The age worksheet is not this reading.";
+
+      const stats = document.getElementById("public-stats");
+      stats.replaceChildren();
+      [
+        [formatMoney(Math.round(published.incomeBeforeTaxes / 12)), "Income before taxes, a month"],
+        [formatMoney(Math.round(published.expenditures / 12)), "Reported spending, a month"],
+        [formatMoney(Math.round(gap / 12)), "Over for the average month"],
+        ["Two fifths", "Short of their own month"]
+      ].forEach((pair) => {
+        const item = document.createElement("li");
+        const strong = document.createElement("strong");
+        strong.textContent = pair[0];
+        const span = document.createElement("span");
+        span.textContent = pair[1];
+        item.append(strong, span);
+        stats.appendChild(item);
+      });
+
+      document.getElementById("how-to-cite").textContent =
+        "Cite it as: Survival Rate, " + published.asOf +
+        ", all consumer units: the average month covers by " + formatMoney(Math.round(gap / 12)) +
+        ". The lowest fifth is short " + formatMoney(Math.round((37935 - 18125) / 12)) +
+        " a month. The second fifth is short " + formatMoney(Math.round((51405 - 46080) / 12)) +
+        " a month. Source: " + published.source + ". A job row is one wage against one household month, and it says so.";
+
+      const pairs = document.getElementById("pair-grid");
+      pairs.replaceChildren();
+      SURVIVAL_DATA.pairs.forEach((pair) => {
+        const card = document.createElement("article");
+        card.className = "pair-card";
+        const title = document.createElement("h3");
+        title.textContent = pair.universe + ", " + pair.asOf;
+        const number = document.createElement("p");
+        number.className = "pair-number";
+        const pairGap = gapOf(pair.incomeBeforeTaxes, pair.expenditures) / 12;
+        number.textContent = pairGap >= 0 ? "Covers, by " + formatMoney(Math.round(pairGap)) + " a month" : "Short " + formatMoney(Math.round(-pairGap)) + " a month";
+        const status = document.createElement("p");
+        status.textContent = formatMoney(pair.incomeBeforeTaxes) + " income before taxes, against " +
+          formatMoney(pair.expenditures) + " of spending. Bills and hobbies are in that spending.";
+        const why = document.createElement("p");
+        why.textContent = pair.why;
+        card.append(title, number, status, why);
+        pairs.appendChild(card);
+      });
+      renderCareer();
+      renderBoard();
+      renderPicture();
+    }
+
+    function renderPicture() {
+      const host = document.getElementById("survival-bars");
+      const groups = [
+        ["Lowest fifth", 18125, 37935],
+        ["Second fifth", 46080, 51405],
+        ["Middle fifth", 78584, 68983],
+        ["Fourth fifth", 126349, 92250],
+        ["Top fifth", 286188, 159512],
+        ["Average", 110847, 81905]
+      ];
+      const max = 286188 / 12;
+      host.replaceChildren();
+      groups.forEach((group) => {
+        const income = group[1] / 12;
+        const spend = group[2] / 12;
+        const short = income < spend;
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        const name = document.createElement("div");
+        name.className = "bar-name";
+        name.textContent = group[0];
+        const track = document.createElement("div");
+        track.className = "bar-track";
+        const bar = document.createElement("div");
+        bar.className = "bar-income" + (short ? " is-short" : "");
+        bar.style.width = Math.max(1.5, (income / max) * 100) + "%";
+        const cut = document.createElement("div");
+        cut.className = "bar-cut";
+        cut.style.left = (spend / max) * 100 + "%";
+        track.append(bar, cut);
+        const read = document.createElement("div");
+        read.className = "bar-read " + (short ? "is-short" : "is-yes");
+        const gap = Math.abs(income - spend);
+        read.textContent = (short ? "Short " : "Over ") + formatMoney(Math.round(gap)) + "/mo";
+        row.append(name, track, read);
+        host.appendChild(row);
+      });
+      renderLegend(
+        document.getElementById("group-legend"),
+        "Amount required to cover that month",
+        "Lowest $3,161. Second $4,284. Middle $5,749. Fourth $7,688. Top $13,293. Average $6,825. Reported spending, bills and hobbies included. Not income after taxes."
+      );
+      renderWagePicture();
+      renderMorePictures();
+    }
+
+    function renderShare(host, rows, max) {
+      host.replaceChildren();
+      rows.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "share-row";
+        const name = document.createElement("div");
+        name.className = "share-name";
+        name.textContent = item[0];
+        const track = document.createElement("div");
+        track.className = "share-track";
+        const fill = document.createElement("div");
+        fill.className = "share-fill" + (item[2] ? " " + item[2] : "");
+        fill.style.width = Math.max(1.2, (item[1] / max) * 100) + "%";
+        track.appendChild(fill);
+        const read = document.createElement("div");
+        read.className = "share-read";
+        read.textContent = item[3];
+        row.append(name, track, read);
+        host.appendChild(row);
+      });
+    }
+
+    function renderMorePictures() {
+      renderShare(document.getElementById("year-bars"), [
+        ["2024 income", 104207 / 12, "", formatMoney(Math.round(104207 / 12))],
+        ["2024 spending", 78527 / 12, "is-watch", formatMoney(Math.round(78527 / 12))],
+        ["2025 income", 110847 / 12, "", formatMoney(Math.round(110847 / 12))],
+        ["2025 spending", 81905 / 12, "is-watch", formatMoney(Math.round(81905 / 12))]
+      ], 110847 / 12);
+      renderShare(document.getElementById("piece-bars"), [
+        ["Housing", 27790 / 12, "", "$2,316"],
+        ["Transportation", 13492 / 12, "", "$1,124"],
+        ["Pensions", 10175 / 12, "is-watch", "$848"],
+        ["Food", 10633 / 12, "", "$886"],
+        ["Food at home", 6491 / 12, "", "$541"],
+        ["Healthcare", 6470 / 12, "", "$539"],
+        ["Food away", 4142 / 12, "is-watch", "$345"]
+      ], 27790 / 12);
+      renderShare(document.getElementById("debt-bars"), [
+        ["Mortgage", 13.4, "", "$13.4T"],
+        ["Auto loans", 1.73, "is-watch", "$1.73T"],
+        ["Student loans", 1.66, "is-watch", "$1.66T"],
+        ["Credit cards", 1.29, "is-short", "$1.29T"]
+      ], 13.4);
+      renderShare(document.getElementById("adult-bars"), [
+        ["Could cover $400", 63, "", "63"],
+        ["Three months saved", 55, "is-watch", "55"],
+        ["Missed a bill", 16, "is-short", "16"],
+        ["Not enough to eat", 8, "is-short", "8"]
+      ], 100);
+      renderShare(document.getElementById("late-bars"), [
+        ["Student loans", 7.72, "is-short", "7.72%"],
+        ["Credit cards", 6.87, "is-short", "6.87%"],
+        ["Auto loans", 3.02, "is-watch", "3.02%"],
+        ["Mortgages", 1.60, "", "1.60%"]
+      ], 10);
+      renderShare(document.getElementById("who-bars"), [
+        ["All income", 18125, "", "$18,125"],
+        ["Wages", 5656, "is-short", "$5,656"],
+        ["Not wages", 18125 - 5656, "is-watch", "$12,469"]
+      ], 18125);
+      renderShare(document.getElementById("size-bars"), [
+        ["One person", 56302 / 12, "", formatMoney(Math.round(56302 / 12))],
+        ["One-person month", 50479 / 12, "is-watch", formatMoney(Math.round(50479 / 12))],
+        ["Two or more", 134930 / 12, "", formatMoney(Math.round(134930 / 12))],
+        ["Their month", 95585 / 12, "is-watch", formatMoney(Math.round(95585 / 12))]
+      ], 134930 / 12);
+      renderShare(document.getElementById("family-bars"), [
+        ["Under 30, with a parent", 49, "is-watch", "49"],
+        ["Parents using paid care", 25, "", "25"],
+        ["Renters over 30% in 2022", 50, "is-short", "50"]
+      ], 100);
+      renderShare(document.getElementById("care-bars"), [
+        ["Childcare, if paid", 1083, "is-short", "$1,083"],
+        ["Their housing", 1900, "", "$1,900"]
+      ], 1900);
+      renderShare(document.getElementById("earner-bars"), [
+        ["Single, one earner", 75657 / 12, "", formatMoney(Math.round(75657 / 12))],
+        ["That month", 57711 / 12, "is-watch", formatMoney(Math.round(57711 / 12))],
+        ["Home, one earner", 96507 / 12, "", formatMoney(Math.round(96507 / 12))],
+        ["That month", 81526 / 12, "is-watch", formatMoney(Math.round(81526 / 12))],
+        ["Two earners", 164448 / 12, "", formatMoney(Math.round(164448 / 12))],
+        ["Their month", 105056 / 12, "is-watch", formatMoney(Math.round(105056 / 12))],
+        ["Three or more", 191280 / 12, "", formatMoney(Math.round(191280 / 12))],
+        ["Their month", 122443 / 12, "is-watch", formatMoney(Math.round(122443 / 12))],
+        ["No earner, 2+", 51675 / 12, "is-short", formatMoney(Math.round(51675 / 12))],
+        ["Their month", 64465 / 12, "is-watch", formatMoney(Math.round(64465 / 12))],
+        ["Single, no earner", 30602 / 12, "is-short", formatMoney(Math.round(30602 / 12))],
+        ["That month", 40869 / 12, "is-watch", formatMoney(Math.round(40869 / 12))]
+      ], 191280 / 12);
+      renderShare(document.getElementById("age-bars"), [
+        ["Under 25", 52178 / 12, "is-short", formatMoney(Math.round(52178 / 12))],
+        ["Under-25 month", 54136 / 12, "is-watch", formatMoney(Math.round(54136 / 12))],
+        ["Ages 25–34", 115828 / 12, "", formatMoney(Math.round(115828 / 12))],
+        ["Their month", 78579 / 12, "is-watch", formatMoney(Math.round(78579 / 12))],
+        ["Ages 45–54", 148365 / 12, "", formatMoney(Math.round(148365 / 12))],
+        ["Their month", 106658 / 12, "is-watch", formatMoney(Math.round(106658 / 12))]
+      ], 148365 / 12);
+      renderShare(document.getElementById("child-bars"), [
+        ["Married, child under 6", 182660 / 12, "", formatMoney(Math.round(182660 / 12))],
+        ["Their month", 112479 / 12, "is-watch", formatMoney(Math.round(112479 / 12))],
+        ["Married, child 6–17", 177447 / 12, "", formatMoney(Math.round(177447 / 12))],
+        ["Their month", 124691 / 12, "is-watch", formatMoney(Math.round(124691 / 12))],
+        ["One parent", 68174 / 12, "", formatMoney(Math.round(68174 / 12))],
+        ["That month", 67732 / 12, "is-watch", formatMoney(Math.round(67732 / 12))]
+      ], 182660 / 12);
+      renderShare(document.getElementById("move-bars"), [
+        ["Lowest short, 2024", 1532, "is-short", "$1,532"],
+        ["Lowest short, 2025", 1651, "is-short", "$1,651"],
+        ["Second short, 2024", 594, "is-watch", "$594"],
+        ["Second short, 2025", 444, "is-watch", "$444"]
+      ], 1651);
+      renderShare(document.getElementById("age-who-bars"), [
+        ["Lowest fifth, age", 59.4, "is-watch", "59.4 years"]
+      ], 80);
+      bindMonthCheck();
+    }
+
+    function projectDeposit(grossMonthly, joint, stateRate) {
+      const gross = Math.max(0, grossMonthly) * 12;
+      const standard = joint ? 32200 : 16100;
+      const taxable = Math.max(0, gross - standard);
+      const bands = joint
+        ? [[24800, 0.10], [76000, 0.12], [110600, 0.22], [192150, 0.24], [108900, 0.32], [256250, 0.35], [Infinity, 0.37]]
+        : [[12400, 0.10], [38000, 0.12], [55300, 0.22], [96075, 0.24], [54450, 0.32], [128175, 0.35], [Infinity, 0.37]];
+      let left = taxable;
+      let tax = 0;
+      bands.forEach((band) => {
+        const slice = Math.min(left, band[0]);
+        tax += slice * band[1];
+        left -= slice;
+      });
+      const fica = gross * 0.0765;
+      const state = gross * stateRate;
+      return Math.max(0, (gross - tax - fica - state) / 12);
+    }
+
+    function bindMonthCheck() {
+      const billIds = ["you-rent", "you-food", "you-out", "you-car", "you-util", "you-health", "you-debt", "you-other"];
+      const spousePay = document.getElementById("you-spouse-pay");
+      const deposit = document.getElementById("you-pay");
+      let depositEdited = false;
+      const project = () => {
+        const married = document.getElementById("you-married").value === "yes";
+        const secondWorks = document.getElementById("you-spouse").value === "yes";
+        spousePay.disabled = !secondWorks;
+        if (!secondWorks) spousePay.value = "0";
+        const gross = parseMoney(document.getElementById("you-gross").value) + (secondWorks ? parseMoney(spousePay.value) : 0);
+        const estimated = projectDeposit(gross, married, Number(document.getElementById("you-state").value));
+        if (!depositEdited) deposit.value = String(Math.round(estimated));
+        document.getElementById("you-tax-note").textContent =
+          "Before taxes: " + formatMoney(Math.round(gross)) + " a month. Estimated deposit: " +
+          formatMoney(Math.round(estimated)) + ". " + (married ? "Joint standard deduction, $32,200." : "Single standard deduction, $16,100.") +
+          (secondWorks ? " Two wages are added, then estimated once." : " One wage.");
+        return estimated;
+      };
+      const read = () => {
+        const estimated = project();
+        const values = billIds.map((id) => parseMoney(document.getElementById(id).value));
+        const pay = parseMoney(deposit.value);
+        const bills = values.reduce((sum, value) => sum + value, 0);
+        const left = pay - bills;
+        const verdict = document.getElementById("you-verdict");
+        const covers = left >= 0;
+        verdict.className = "verdict " + (covers ? "is-yes" : "is-short");
+        verdict.textContent = covers ? "This month covers, by " + formatMoney(Math.round(left)) : "This month does not cover. Short " + formatMoney(Math.round(-left));
+        document.getElementById("you-detail").textContent =
+          "Deposit used: " + formatMoney(Math.round(pay)) + (Math.round(pay) === Math.round(estimated) ? ", the estimate." : ", edited by you. The estimate was " + formatMoney(Math.round(estimated)) + ".") +
+          " Bills " + formatMoney(Math.round(bills)) + ". Food at home is " + formatMoney(Math.round(values[1])) + " against a $541 published ceiling.";
+        const moves = document.getElementById("you-moves");
+        moves.replaceChildren();
+        const tests = [
+          ["Food at home to the $541 ceiling", values[1] - 541],
+          ["Food away from home to $0", values[2]],
+          ["Card, student, and car payments to $0", values[6]]
+        ];
+        tests.forEach((test) => {
+          if (test[1] <= 0) return;
+          const item = document.createElement("li");
+          const next = left + test[1];
+          item.textContent = test[0] + " would " + (next >= 0 ? "cover, by " + formatMoney(Math.round(next)) : "still be short " + formatMoney(Math.round(-next))) + ". A test, not an order.";
+          moves.appendChild(item);
+        });
+        if (!moves.children.length) {
+          const item = document.createElement("li");
+          item.textContent = covers ? "No tested line is above its ceiling." : "The shortfall is larger than the tested lines. A lower bill would still have to be named.";
+          moves.appendChild(item);
+        }
+      };
+      ["you-married", "you-spouse", "you-state", "you-gross", "you-spouse-pay"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", read);
+        document.getElementById(id).addEventListener("change", read);
+      });
+      billIds.forEach((id) => document.getElementById(id).addEventListener("input", read));
+      deposit.addEventListener("input", () => {
+        depositEdited = true;
+        read();
+      });
+      read();
+    }
+
+    function renderLegend(host, lineName, lineAmount) {
+      host.replaceChildren();
+      [
+        ["swatch swatch-bar", "Black bar", "Income for the month, before taxes."],
+        ["swatch swatch-short", "Red bar", "Income that stops before the green mark."],
+        ["swatch swatch-line", lineName, lineAmount]
+      ].forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "legend-row";
+        const mark = document.createElement("i");
+        mark.className = item[0];
+        mark.setAttribute("aria-hidden", "true");
+        const copy = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = item[1];
+        const detail = document.createElement("span");
+        detail.textContent = item[2];
+        copy.append(title, detail);
+        row.append(mark, copy);
+        host.appendChild(row);
+      });
+    }
+
+    function renderWagePicture() {
+      const host = document.getElementById("wage-bars");
+      const line = 68983 / 12;
+      renderLegend(
+        document.getElementById("wage-legend"),
+        "Amount required to cover the middle month",
+        formatMoney(Math.round(line)) + " a month. The middle fifth's reported spending, bills and hobbies included. Not income after taxes."
+      );
+      const jobs = [
+        ["Federal floor", 7.25 * 40 * 52],
+        ["Food service", 31710],
+        ["Enlisted, E-1", 28886],
+        ["Officer, O-1", 49802],
+        ["Elementary teacher", 63970],
+        ["High school teacher", 72040],
+        ["Registered nurse", 97550],
+        ["Software developer", 135980],
+        ["Middle fifth household", 78584]
+      ];
+      const max = 135980 / 12;
+      host.replaceChildren();
+      jobs.forEach((job) => {
+        const income = job[1] / 12;
+        const short = income < line;
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        const name = document.createElement("div");
+        name.className = "bar-name";
+        name.textContent = job[0];
+        const track = document.createElement("div");
+        track.className = "bar-track";
+        const bar = document.createElement("div");
+        bar.className = "bar-income" + (short ? " is-short" : "");
+        bar.style.width = Math.max(1.5, (income / max) * 100) + "%";
+        const cut = document.createElement("div");
+        cut.className = "bar-cut";
+        cut.style.left = (line / max) * 100 + "%";
+        track.append(bar, cut);
+        const read = document.createElement("div");
+        read.className = "bar-read " + (short ? "is-short" : "is-yes");
+        read.textContent = (short ? "Short " : "Over ") + formatMoney(Math.round(Math.abs(income - line))) + "/mo";
+        row.append(name, track, read);
+        host.appendChild(row);
+      });
+    }
+
+    function renderBoard() {
+      const host = document.getElementById("indicator-board");
+      const published = SURVIVAL_DATA.published;
+      const age = SURVIVAL_DATA.pairs.find((pair) => pair.id === "age-25-34");
+      const teacher = SURVIVAL_DATA.careers.find((job) => job.id === "elementary");
+      const floorAnnual = 7.25 * 40 * 52;
+      const tiles = [
+        ["Average month", "Covers", "By about $2,412 a month. The $28,942 figure is the whole year, not a paycheck.", "is-watch"],
+        ["Lowest fifth", "No", "Short about $1,651 a month. Income $1,510. Spending $3,161.", "is-short"],
+        ["Second fifth", "No", "Short about $444 a month. Income $3,840. Spending $4,284.", "is-short"],
+        ["Middle fifth", "Yes", "Covers by about $800 a month. Not $30,000.", "is-yes"],
+        ["Top fifth", "Yes", "Covers by about $10,556 a month. This fifth is what lifts the average.", "is-yes"],
+        ["Federal floor", "No", "Short " + formatMoney(Math.round((age.expenditures - floorAnnual) / 12)) + " a month against ages 25–34 spending. One wage of $1,257. Tips not included.", "is-short"],
+        ["Elementary teacher", "No", "Short " + formatMoney(Math.round((age.expenditures - teacher.annualPay) / 12)) + " a month. One wage of $5,331 against a household month of " + formatMoney(Math.round(age.expenditures / 12)) + ".", "is-short"],
+        ["$400 surprise", "63 of 100", "Adults who could cover it with cash or a card paid next statement.", "is-watch"]
+      ];
+      host.replaceChildren();
+      tiles.forEach((tile) => {
+        const item = document.createElement("article");
+        item.className = "tile " + tile[3];
+        const kicker = document.createElement("span");
+        kicker.className = "kicker";
+        kicker.textContent = tile[0];
+        const value = document.createElement("strong");
+        value.textContent = tile[1];
+        const note = document.createElement("span");
+        note.textContent = tile[2];
+        item.append(kicker, value, note);
+        host.appendChild(item);
+      });
+      renderQuestions();
+    }
+
+    function renderQuestions() {
+      const host = document.getElementById("question-grid");
+      host.replaceChildren();
+      const floorHours = 40 * 52;
+      const floorAnnual = 7.25 * floorHours;
+      const cards = [
+        {
+          title: "What is the federal floor?",
+          number: "$7.25 an hour",
+          body: "$15,080 a year at 40 hours and 52 weeks, before taxes. Unchanged since July 24, 2009. In 2024, 82,000 hourly workers earned exactly that, and 760,000 earned less. Together, 1.0 percent of 80.3 million hourly workers. Tips are not in that wage. A state may set a higher floor. Tennessee has no state floor, so $7.25 applies. California is $16.90. Washington is $17.13.",
+          source: "Department of Labor, Wage and Hour Division. BLS, Characteristics of minimum wage workers, 2024."
+        },
+        {
+          title: "What does enlistment add that a wage does not?",
+          number: "$476.95 a month for food",
+          body: "Enlisted basic allowance for subsistence, January 1, 2026. Officers receive $328.48. E-1 basic pay is $2,407.20 a month before this allowance. The allowance is for food. It is not rent, and it is not added to the job rows above. Housing allowance is a separate table and changes by ZIP.",
+          source: "DFAS, Basic Allowance for Subsistence, January 1, 2026. DFAS enlisted basic pay, January 1, 2026."
+        },
+        {
+          title: "Can a $400 surprise be paid without new debt?",
+          number: "63 percent said yes",
+          body: "In 2025, 63 percent of adults said they would cover a $400 expense with cash, savings, or a card paid at the next statement. That share was unchanged for three years and down from 68 percent in 2021. Fifty-five percent said they had three months of expenses saved. Sixteen percent did not pay all of their bills in the prior month. This is not the same as the household average above.",
+          source: "Federal Reserve, Economic Well-Being of U.S. Households in 2025, May 2026. Survey fielded October 17–28, 2025."
+        }
+      ];
+      cards.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "pair-card";
+        const title = document.createElement("h3");
+        title.textContent = item.title;
+        const number = document.createElement("p");
+        number.className = "pair-number";
+        number.textContent = item.number;
+        const body = document.createElement("p");
+        body.textContent = item.body;
+        const source = document.createElement("p");
+        source.textContent = item.source;
+        card.append(title, number, body, source);
+        host.appendChild(card);
+      });
+    }
+
+    function renderCareer() {
+      const jobs = document.getElementById("career-jobs");
+      const lines = document.getElementById("career-lines");
+      if (!state.lineId) state.lineId = "age-25-34";
+      jobs.replaceChildren();
+      lines.replaceChildren();
+      const choices = SURVIVAL_DATA.pairs.map((pair) => ({
+        id: pair.id,
+        label: pair.universe,
+        income: pair.incomeBeforeTaxes,
+        spend: pair.expenditures
+      })).concat([{
+        id: "all",
+        label: "All households",
+        income: SURVIVAL_DATA.published.incomeBeforeTaxes,
+        spend: SURVIVAL_DATA.published.expenditures
+      }]);
+      choices.forEach((line) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = line.label + " spending " + formatMoney(line.spend);
+        button.setAttribute("aria-pressed", line.id === state.lineId ? "true" : "false");
+        button.addEventListener("click", () => {
+          state.lineId = line.id;
+          renderCareer();
+        });
+        lines.appendChild(button);
+      });
+      const line = choices.find((item) => item.id === state.lineId);
+      SURVIVAL_DATA.careers.forEach((job) => {
+        const coverage = coverageOf(job.annualPay, line.spend);
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "job-row is-" + (coverage >= 1 ? "yes" : "no");
+        row.setAttribute("aria-pressed", job.id === state.careerId ? "true" : "false");
+        const name = document.createElement("strong");
+        name.textContent = job.label;
+        const pay = document.createElement("span");
+        pay.textContent = formatMoney(Math.round(job.annualPay / 12)) + "/mo";
+        const mark = document.createElement("span");
+        const jobGap = (line.spend - job.annualPay) / 12;
+        mark.textContent = jobGap <= 0 ? "Covers, by " + formatMoney(Math.round(-jobGap)) + "/mo" : "Short " + formatMoney(Math.round(jobGap)) + "/mo";
+        row.append(name, pay, mark);
+        row.addEventListener("click", () => {
+          state.careerId = job.id;
+          renderCareer();
+        });
+        jobs.appendChild(row);
+      });
+      const job = SURVIVAL_DATA.careers.find((item) => item.id === state.careerId) || SURVIVAL_DATA.careers[0];
+      document.getElementById("career-cite").textContent =
+        job.label + ": " + formatMoney(Math.round(job.annualPay / 12)) + " a month against " + line.label.toLowerCase() +
+        " spending of " + formatMoney(Math.round(line.spend / 12)) + " a month. One wage, one household month. " +
+        job.detail + " " + job.source + ".";
+    }
+
+    function readUser() {
+      return {
+        gross: parseMoney(document.getElementById("user-gross").value),
+        takeHome: parseMoney(document.getElementById("user-takehome").value),
+        costs: SURVIVAL_DATA.categories.reduce((costs, category) => {
+          const input = document.getElementById("input-" + category.id);
+          costs[category.id] = input ? parseMoney(input.value) : 0;
+          return costs;
+        }, {})
+      };
+    }
+
+    function applyBracketToForm(bracket) {
+      document.getElementById("user-gross").value = String(bracket.grossMonthly);
+      document.getElementById("user-takehome").value = String(bracket.takeHome);
+      SURVIVAL_DATA.categories.forEach((category) => {
+        const input = document.getElementById("input-" + category.id);
+        if (input) input.value = String(bracket.costs[category.id]);
+      });
+    }
+
+    function renderBracketControls() {
+      const host = document.getElementById("bracket-controls");
+      host.replaceChildren();
+      Object.keys(SURVIVAL_DATA.brackets).forEach((id) => {
+        const bracket = SURVIVAL_DATA.brackets[id];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = bracket.label;
+        button.setAttribute("aria-pressed", id === state.bracketId ? "true" : "false");
+        button.addEventListener("click", () => selectBracket(id));
+        host.appendChild(button);
+      });
+    }
+
+    function renderNational(bracket) {
+      const costs = sumCosts(bracket.costs);
+      const gap = gapOf(bracket.takeHome, costs);
+      const status = classify(gap);
+
+      const gapEl = document.getElementById("national-gap");
+      gapEl.textContent = formatMoney(gap, true);
+      gapEl.className = "gap-value is-" + status.key;
+
+      const statusEl = document.getElementById("national-status");
+      statusEl.textContent = status.label;
+      statusEl.className = "status is-" + status.key;
+
+      document.getElementById("national-summary").textContent = bracket.summary;
+      document.getElementById("national-equation").textContent =
+        formatMoney(bracket.takeHome) + " take-home − " + formatMoney(costs) + " costs";
+      document.getElementById("national-caveat").textContent =
+        "Estimate for a typical single renter, ages " + bracket.label + ". " + bracket.detail;
+      document.getElementById("national-total").textContent = formatMoney(costs);
+
+      const income = document.getElementById("national-income");
+      income.replaceChildren();
+      [
+        ["Gross monthly pay", formatMoney(bracket.grossMonthly)],
+        ["Estimated take-home", formatMoney(bracket.takeHome)],
+        ["Tax assumption", "Tennessee, no tax on wages"]
+      ].forEach((pair) => {
+        const dt = document.createElement("dt");
+        dt.textContent = pair[0];
+        const dd = document.createElement("dd");
+        dd.textContent = pair[1];
+        income.append(dt, dd);
+      });
+
+      const list = document.getElementById("national-list");
+      list.replaceChildren();
+      let lastGroup = "";
+      let groupEl = null;
+      SURVIVAL_DATA.categories.forEach((category) => {
+        if (category.group !== lastGroup) {
+          groupEl = document.createElement("section");
+          groupEl.className = "group";
+          const heading = document.createElement("h3");
+          heading.textContent = category.group;
+          groupEl.appendChild(heading);
+          if (GROUP_NOTES[category.group]) {
+            const note = document.createElement("p");
+            note.className = "group-note";
+            note.textContent = GROUP_NOTES[category.group];
+            groupEl.appendChild(note);
+          }
+          list.appendChild(groupEl);
+          lastGroup = category.group;
+        }
+        const row = document.createElement("div");
+        row.className = "cost-row";
+        const text = document.createElement("div");
+        const label = document.createElement("div");
+        label.className = "cost-label";
+        label.textContent = category.label;
+        const source = document.createElement("div");
+        source.className = "cost-source";
+        source.textContent = category.source;
+        text.append(label, source);
+        const amount = document.createElement("div");
+        amount.className = "cost-amount";
+        amount.textContent = formatMoney(bracket.costs[category.id]);
+        row.append(text, amount);
+        groupEl.appendChild(row);
+      });
+
+      renderPublicReading();
+      renderMoveTests(bracket);
+    }
+
+    function renderUserFields() {
+      const host = document.getElementById("user-fields");
+      host.replaceChildren();
+      let lastGroup = "";
+      let groupEl = null;
+      SURVIVAL_DATA.categories.forEach((category) => {
+        if (category.group !== lastGroup) {
+          groupEl = document.createElement("div");
+          groupEl.className = "group";
+          const heading = document.createElement("h3");
+          heading.textContent = category.group;
+          groupEl.appendChild(heading);
+          host.appendChild(groupEl);
+          lastGroup = category.group;
+        }
+        const label = document.createElement("label");
+        label.className = "field";
+        label.id = "field-" + category.id;
+        const text = document.createElement("span");
+        const name = document.createElement("span");
+        name.className = "field-label";
+        name.textContent = category.label;
+        const source = document.createElement("span");
+        source.className = "field-source";
+        source.textContent = category.source;
+        text.append(name, source);
+        const money = document.createElement("span");
+        money.className = "money";
+        const sign = document.createElement("span");
+        sign.setAttribute("aria-hidden", "true");
+        sign.textContent = "$";
+        const input = document.createElement("input");
+        input.id = "input-" + category.id;
+        input.setAttribute("inputmode", "decimal");
+        input.setAttribute("aria-label", category.label + ", dollars per month");
+        money.append(sign, input);
+        label.append(text, money);
+        groupEl.appendChild(label);
+      });
+    }
+
+    function updateComparison(national, user) {
+      const scale = Math.max(national.costs, user.costs, national.takeHome, user.takeHome, 1) * 1.08;
+      const nationalFill = document.getElementById("national-cost-fill");
+      const userFill = document.getElementById("user-cost-fill");
+      nationalFill.style.width = Math.min(100, (national.costs / scale) * 100) + "%";
+      userFill.style.width = Math.min(100, (user.costs / scale) * 100) + "%";
+      userFill.classList.toggle("is-over", user.costs > user.takeHome);
+      document.getElementById("national-income-mark").style.left = Math.min(100, (national.takeHome / scale) * 100) + "%";
+      document.getElementById("user-income-mark").style.left = Math.min(100, (user.takeHome / scale) * 100) + "%";
+      document.getElementById("compare-national-label").textContent = formatMoney(national.costs);
+      document.getElementById("compare-user-label").textContent = formatMoney(user.costs);
+    }
+
+    function markEdits(bracket, user) {
+      const grossField = document.getElementById("field-gross");
+      const takeField = document.getElementById("field-takehome");
+      grossField.classList.toggle("is-edited", user.gross !== bracket.grossMonthly);
+      takeField.classList.toggle("is-edited", user.takeHome !== bracket.takeHome);
+      SURVIVAL_DATA.categories.forEach((category) => {
+        const field = document.getElementById("field-" + category.id);
+        field.classList.toggle("is-edited", user.costs[category.id] !== bracket.costs[category.id]);
+      });
+    }
+
+    function calculate() {
+      const bracket = currentBracket();
+      const nationalCosts = sumCosts(bracket.costs);
+      const nationalGap = gapOf(bracket.takeHome, nationalCosts);
+      const user = readUser();
+      const userCosts = sumCosts(user.costs);
+      const userGap = gapOf(user.takeHome, userCosts);
+      const status = classify(userGap);
+      const delta = userGap - nationalGap;
+
+      const gapEl = document.getElementById("user-gap");
+      gapEl.textContent = formatMoney(userGap, true);
+      gapEl.className = "gap-value is-" + status.key;
+
+      const statusEl = document.getElementById("user-status");
+      statusEl.textContent = status.label;
+      statusEl.className = "status is-" + status.key;
+
+      document.getElementById("user-equation").textContent =
+        formatMoney(user.takeHome) + " take-home − " + formatMoney(userCosts) + " costs";
+      document.getElementById("user-total").textContent = formatMoney(userCosts);
+
+      const deltaEl = document.getElementById("user-delta");
+      if (Math.abs(delta) < 1) {
+        deltaEl.textContent = "You match the national average.";
+      } else if (delta > 0) {
+        deltaEl.textContent = "You are " + formatMoney(delta) + " better than the national average.";
+      } else {
+        deltaEl.textContent = "You are " + formatMoney(Math.abs(delta)) + " worse than the national average.";
+      }
+
+      markEdits(bracket, user);
+      updateComparison(
+        { costs: nationalCosts, takeHome: bracket.takeHome },
+        { costs: userCosts, takeHome: user.takeHome }
+      );
+    }
+
+    function withCosts(bracket, changes) {
+      const costs = Object.assign({}, bracket.costs, changes);
+      return {
+        costs: costs,
+        total: sumCosts(costs),
+        gap: gapOf(bracket.takeHome, sumCosts(costs))
+      };
+    }
+
+    function distanceToTreading(gap) {
+      return Math.max(0, Math.round(-40 - gap));
+    }
+
+    function renderMoveTests(bracket) {
+      const baseCosts = sumCosts(bracket.costs);
+      const baseGap = gapOf(bracket.takeHome, baseCosts);
+      const need = distanceToTreading(baseGap);
+      const list = document.getElementById("move-list");
+      list.replaceChildren();
+
+      const moves = SURVIVAL_DATA.categories
+        .map((category) => {
+          const amount = Number(bracket.costs[category.id]) || 0;
+          if (amount <= 0) return null;
+          const next = withCosts(bracket, { [category.id]: 0 });
+          return {
+            label: category.label,
+            amount: amount,
+            gap: next.gap,
+            crosses: baseGap < -40 && next.gap >= -40
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.amount - a.amount);
+
+      moves.forEach((move) => {
+        const item = document.createElement("li");
+        const text = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = "Remove " + move.label;
+        const detail = document.createElement("span");
+        detail.textContent = formatMoney(move.amount) + " off the month" +
+          (move.crosses ? ". This alone crosses from short to near zero." : ".");
+        text.append(title, detail);
+        const result = document.createElement("div");
+        result.className = "test-result";
+        result.textContent = formatMoney(move.gap, true);
+        item.append(text, result);
+        list.appendChild(item);
+      });
+
+      const path = document.getElementById("move-path");
+      if (need === 0) {
+        path.textContent = "This bracket is already at or above the near-zero line. No cut is required to get there.";
+      } else {
+        path.textContent = "Short by " + formatMoney(need) +
+          " of the near-zero line (−$40). A single change has to be at least that large. Smaller cuts only get there if they are stacked. The list shows each cut alone, not a plan.";
+      }
+
+      const saved = withCosts(bracket, { savings: SURVIVAL_DATA.tests.savingsMonthly });
+      document.getElementById("savings-test").textContent =
+        "If a " + formatMoney(SURVIVAL_DATA.tests.savingsMonthly) +
+        " monthly savings deposit is required, this bracket’s gap moves from " +
+        formatMoney(baseGap, true) + " to " + formatMoney(saved.gap, true) +
+        ". The public reading does not include a savings line.";
+
+      const uninsured = withCosts(bracket, { carInsurance: 0 });
+      document.getElementById("insurance-test").textContent =
+        "If car insurance is set to $0, the gap moves from " +
+        formatMoney(baseGap, true) + " to " + formatMoney(uninsured.gap, true) +
+        ". The score goes up by " + formatMoney(bracket.costs.carInsurance) +
+        ". The month is then uninsured by that amount.";
+
+      document.getElementById("scope-note").textContent =
+        "This page does not yet have a ZIP-code, state, or employer file. A place reading needs local rent and local wages before it can be cited. Until that file exists, the public reading stays national by age bracket.";
+    }
+
+    function selectBracket(id) {
+      state.bracketId = id;
+      renderBracketControls();
+      renderNational(currentBracket());
+      applyBracketToForm(currentBracket());
+      calculate();
+    }
+
+    function boot() {
+      const problems = auditProfiles();
+      if (problems.length) {
+        console.error("Survival Rate profile audit failed", problems);
+      }
+
+      const stack = SURVIVAL_DATA.fullBillStack;
+      document.getElementById("stack-note").textContent =
+        "If every common bill is turned on at the sticker amounts in the row notes, the core stack is " +
+        formatMoney(stack.amount) +
+        " before " + stack.excludes +
+        ". Against the 25–32 take-home of $3,810, that full stack would leave about −$352. The public reading is not that case. It is the age-bracket average, which includes people who do not have every bill. The personal panel is where a reader can put their own month next to the public one. It does not change the reading.";
+
+      renderUserFields();
+      document.getElementById("user-form").addEventListener("input", (event) => {
+        if (event.target.id === "user-gross") {
+          document.getElementById("user-takehome").value = String(
+            estimateTakeHome(parseMoney(event.target.value))
+          );
+        }
+        calculate();
+      });
+      document.getElementById("reset-averages").addEventListener("click", () => {
+        selectBracket(state.bracketId);
+      });
+      selectBracket(state.bracketId);
+    }
+
+    function applyReleaseFile(file) {
+      if (!file || !file.cpi || !file.survival) return;
+      const cpi = file.cpi;
+      const pair = file.survival;
+      const key = document.querySelector("#update-board .key");
+      if (!key || cpi.series !== "CPIAUCSL" || !pair.incomeBeforeTaxes || !pair.expenditures) return;
+      const monthly = Math.round((pair.incomeBeforeTaxes - pair.expenditures) / 12);
+      key.textContent = "CPI-U, " + cpi.series + ", observation " + cpi.observation + ": " + cpi.value +
+        ". Updated " + cpi.updated + ". Next scheduled release " + (cpi.nextRelease || "not listed") +
+        ". That series is monthly. Survival pair " + pair.observation + ": income $" + pair.incomeBeforeTaxes.toLocaleString("en-US") +
+        ", spending $" + pair.expenditures.toLocaleString("en-US") + ". " +
+        (monthly >= 0 ? "Over about $" + monthly.toLocaleString("en-US") : "Short about $" + Math.abs(monthly).toLocaleString("en-US")) +
+        " a month. Frequency: " + pair.frequency + ". Next release: " + (pair.nextRelease || "not listed") +
+        ". A price index is not this pair. Read " + (file.asOf || "from readings.json") + ".";
+    }
+
+    function loadReleaseFile() {
+      if (location.protocol === "file:") return;
+      fetch("readings.json", { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : null)
+        .then(applyReleaseFile)
+        .catch(() => {});
+    }
+
+    function bindSources() {
+      [
+        ["sources-toggle", "source-list"],
+        ["method-toggle", "method-list"]
+      ].forEach(([buttonId, listId]) => {
+        const button = document.getElementById(buttonId);
+        const list = document.getElementById(listId);
+        if (!button || !list) return;
+        button.addEventListener("click", () => {
+          const open = button.getAttribute("aria-expanded") === "true";
+          button.setAttribute("aria-expanded", String(!open));
+          button.querySelector("span").textContent = open ? "Show" : "Hide";
+          list.hidden = open;
+          list.classList.toggle("is-closed", open);
+        });
+      });
+    }
+
+    if (typeof document !== "undefined") {
+      boot();
+      bindSources();
+      loadReleaseFile();
+    }
+  </script>
+</body>
+</html>
