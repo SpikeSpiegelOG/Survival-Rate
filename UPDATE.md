@@ -11,6 +11,10 @@ When it is served over http or https, it reads `readings.json` from the same fol
 
 ## What a job may write
 
-A scheduled job runs outside this page. It reads a named FRED or BLS series, then replaces `readings.json` with the observation it actually received: series id, observation date, value, and source URL.
+`update.mjs` reads two named FRED series for the survival pair and CPI-U. It writes only values it received. If a response is missing or not a number, the file stays as it was.
 
-It does not estimate a missing cell. It does not turn the annual survey into a monthly release. It does not change a person's Your month. That check is typed in the browser and is not stored.
+GitHub Actions runs that job on the 10th, 11th, and 12th of each month, and whenever you start it by hand. A free FRED API key, stored as `FRED_API_KEY`, makes the read more reliable. The job still tries the public CSV if no key is set.
+
+The live page has to be the GitHub Pages copy, not the file on your computer. A `file://` page cannot read the updated JSON.
+
+The job does not estimate a missing cell. It does not turn the annual survey into a monthly release. It does not change a person's Your month. That check is typed in the browser and is not stored.

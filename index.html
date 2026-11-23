@@ -2896,14 +2896,20 @@
       const pair = file.survival;
       const key = document.querySelector("#update-board .key");
       if (!key || cpi.series !== "CPIAUCSL" || !pair.incomeBeforeTaxes || !pair.expenditures) return;
+      const money = (value) => "$" + Math.round(value).toLocaleString("en-US");
       const monthly = Math.round((pair.incomeBeforeTaxes - pair.expenditures) / 12);
       key.textContent = "CPI-U, " + cpi.series + ", observation " + cpi.observation + ": " + cpi.value +
         ". Updated " + cpi.updated + ". Next scheduled release " + (cpi.nextRelease || "not listed") +
-        ". That series is monthly. Survival pair " + pair.observation + ": income $" + pair.incomeBeforeTaxes.toLocaleString("en-US") +
-        ", spending $" + pair.expenditures.toLocaleString("en-US") + ". " +
-        (monthly >= 0 ? "Over about $" + monthly.toLocaleString("en-US") : "Short about $" + Math.abs(monthly).toLocaleString("en-US")) +
+        ". That series is monthly. Survival pair " + pair.observation + ": income " + money(pair.incomeBeforeTaxes) +
+        ", spending " + money(pair.expenditures) + ". " +
+        (monthly >= 0 ? "Over about " + money(monthly) : "Short about " + money(Math.abs(monthly))) +
         " a month. Frequency: " + pair.frequency + ". Next release: " + (pair.nextRelease || "not listed") +
         ". A price index is not this pair. Read " + (file.asOf || "from readings.json") + ".";
+      if (String(pair.observation) === String(SURVIVAL_DATA.published.asOf)) {
+        SURVIVAL_DATA.published.incomeBeforeTaxes = pair.incomeBeforeTaxes;
+        SURVIVAL_DATA.published.expenditures = pair.expenditures;
+        renderPublicReading();
+      }
     }
 
     function loadReleaseFile() {

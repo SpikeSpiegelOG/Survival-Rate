@@ -1,0 +1,31 @@
+name: Monthly public reading
+
+on:
+  schedule:
+    # 14:30 UTC on the 10th, 11th, and 12th. CPI is often released then.
+    # The annual survey changes only when its own observation changes.
+    - cron: "30 14 10,11,12 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node update.mjs
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      - name: Publish a new observation
+        run: |
+          git diff --quiet readings.json && exit 0
+          git config user.name "Survival Rate"
+          git config user.email "actions@users.noreply.github.com"
+          git add readings.json
+          git commit -m "Update the public reading"
+          git push
