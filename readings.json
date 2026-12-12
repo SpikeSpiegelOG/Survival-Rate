@@ -1,11 +1,11 @@
 {
-  "asOf": "2026-12-11",
+  "asOf": "2026-12-12",
   "note": "A job outside this page may replace this file after it reads a named series. It must not invent a cell. CPI updating does not update the survival pair.",
   "cpi": {
     "series": "CPIAUCSL",
     "observation": "2026-11",
     "value": 337.196,
-    "updated": "2026-12-11",
+    "updated": "2026-12-12",
     "nextRelease": "2026-12-10",
     "frequency": "Monthly",
     "url": "https://fred.stlouisfed.org/series/CPIAUCSL"
